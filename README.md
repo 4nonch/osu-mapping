@@ -12,6 +12,7 @@ A personal fork of [ppy/osu](https://github.com/ppy/osu), built in Debug and use
 ```shell
 make build                       # build only
 make run                         # build and run
+make check-update                # latest release vs. the one this build is based on
 ```
 
 If the build fails on packages, run `dotnet restore` first.
