@@ -193,7 +193,7 @@ namespace osu.Game.Input.Bindings
             new KeyBinding(new[] { InputKey.Alt, InputKey.Number1 }, GlobalAction.EditorPlaybackSpeed25),
             new KeyBinding(new[] { InputKey.Alt, InputKey.Number2 }, GlobalAction.EditorPlaybackSpeed50),
             new KeyBinding(new[] { InputKey.Alt, InputKey.Number3 }, GlobalAction.EditorPlaybackSpeed75),
-            new KeyBinding(new[] { InputKey.Alt, InputKey.Number4 }, GlobalAction.EditorPlaybackSpeed100),
+            new KeyBinding(new[] { InputKey.Alt, InputKey.Tilde }, GlobalAction.EditorPlaybackSpeed100),
         };
 
         private static IEnumerable<KeyBinding> editorTestPlayKeyBindings => new[]
