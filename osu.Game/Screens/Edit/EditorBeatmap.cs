@@ -204,6 +204,43 @@ namespace osu.Game.Screens.Edit
             set => PlayableBeatmap.ControlPointInfo = value;
         }
 
+        /// <summary>
+        /// Finds the control point group in effect at <paramref name="time"/>: the latest of the active timing and effect points.
+        /// </summary>
+        [CanBeNull]
+        public ControlPointGroup GetActiveControlPointGroupAt(double time)
+        {
+            var activeTimingPoint = ControlPointInfo.TimingPointAt(time);
+            var activeEffectPoint = ControlPointInfo.EffectPointAt(time);
+
+            if (activeEffectPoint.Equals(EffectControlPoint.DEFAULT))
+                return ControlPointInfo.GroupAt(activeTimingPoint.Time);
+
+            return ControlPointInfo.GroupAt(Math.Max(activeTimingPoint.Time, activeEffectPoint.Time));
+        }
+
+        /// <summary>
+        /// Adds a control point group at <paramref name="time"/> (or uses the one already there),
+        /// copying the control points of <paramref name="cloneFrom"/> into it.
+        /// If the beatmap has no timing points yet, a default timing point is added instead.
+        /// </summary>
+        public ControlPointGroup AddControlPointGroupAt(double time, [CanBeNull] ControlPointGroup cloneFrom)
+        {
+            bool isFirstControlPoint = !ControlPointInfo.TimingPoints.Any();
+
+            var group = ControlPointInfo.GroupAt(time, true);
+
+            if (isFirstControlPoint)
+                group.Add(new TimingControlPoint());
+            else if (cloneFrom != null && !ReferenceEquals(cloneFrom, group))
+            {
+                foreach (var controlPoint in cloneFrom.ControlPoints)
+                    group.Add(controlPoint.DeepClone());
+            }
+
+            return group;
+        }
+
         public readonly BindableList<BreakPeriod> Breaks;
 
         SortedList<BreakPeriod> IBeatmap.Breaks

@@ -452,6 +452,10 @@ namespace osu.Game.Screens.Edit
                                         Items = new MenuItem[]
                                         {
                                             new EditorMenuItem(EditorStrings.SetPreviewPointToCurrent, MenuItemType.Standard, SetPreviewPointToCurrentTime),
+                                            new EditorMenuItem(GlobalActionKeyBindingStrings.EditorCloneTimingPointToCurrentTime, MenuItemType.Standard, cloneTimingPointToCurrentTime)
+                                            {
+                                                Hotkey = new Hotkey(GlobalAction.EditorCloneTimingPointToCurrentTime),
+                                            },
                                             new EditorMenuItem(EditorStrings.SnapAllNotesToCurrentSnapDivisor, MenuItemType.Destructive, confirmSnapAllHitObjectsToCurrentDivisor),
                                             new EditorMenuItem(LocalisableString.Interpolate($@"{EditorStrings.Synchronise}..."), MenuItemType.Destructive, confirmSyncTimingAttributes)
                                             {
@@ -813,6 +817,10 @@ namespace osu.Game.Screens.Edit
                     submitBeatmap();
                     return true;
 
+                case GlobalAction.EditorCloneTimingPointToCurrentTime:
+                    cloneTimingPointToCurrentTime();
+                    return true;
+
                 // Track traversal keys.
                 // Matching osu-stable implementations.
                 case GlobalAction.EditorSeekToStart:
@@ -1056,6 +1064,24 @@ namespace osu.Game.Screens.Edit
         protected void SetPreviewPointToCurrentTime()
         {
             editorBeatmap.PreviewTime.Value = (int)clock.CurrentTime;
+        }
+
+        /// <summary>
+        /// Same as the timing screen's "Clone to current time" button, cloning the control point group
+        /// that is active at the current time (the one the timing screen selects on entry).
+        /// </summary>
+        private void cloneTimingPointToCurrentTime()
+        {
+            double time = clock.CurrentTimeAccurate;
+            var source = editorBeatmap.GetActiveControlPointGroupAt(time);
+
+            // Already a point here; the timing screen button is disabled in this case too.
+            if (source?.Time == time)
+                return;
+
+            editorBeatmap.BeginChange();
+            editorBeatmap.AddControlPointGroupAt(time, source);
+            editorBeatmap.EndChange();
         }
 
         private void confirmSyncTimingAttributes()
