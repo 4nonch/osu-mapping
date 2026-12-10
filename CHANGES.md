@@ -34,3 +34,7 @@ On the Timing tab, **Middle click** on the timeline selects the nearest timing p
 ## Option to allow playback speed on the Timing tab
 
 **Timing → Allow playback speed adjustment in timing mode** removes the Timing tab's lock on playback speed and its "Speed adjustment is unavailable in timing mode" warning. Off by default.
+
+## Alt+1–4 to set the playback speed
+
+In the editor, **Alt+1** / **Alt+2** / **Alt+3** / **Alt+4** set the playback speed to 25% / 50% / 75% / 100%.
