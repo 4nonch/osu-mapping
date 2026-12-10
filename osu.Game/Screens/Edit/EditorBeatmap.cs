@@ -241,6 +241,26 @@ namespace osu.Game.Screens.Edit
             return group;
         }
 
+        /// <summary>
+        /// Clones the control point group in effect at <paramref name="time"/> to <paramref name="time"/>, as one undoable change.
+        /// </summary>
+        /// <returns>The new group, or <c>null</c> if a group already starts at <paramref name="time"/>.</returns>
+        [CanBeNull]
+        public ControlPointGroup CloneActiveControlPointGroupTo(double time)
+        {
+            var source = GetActiveControlPointGroupAt(time);
+
+            // Already a point here; the timing screen's "Clone to current time" button is disabled in this case too.
+            if (source?.Time == time)
+                return null;
+
+            BeginChange();
+            var group = AddControlPointGroupAt(time, source);
+            EndChange();
+
+            return group;
+        }
+
         public readonly BindableList<BreakPeriod> Breaks;
 
         SortedList<BreakPeriod> IBeatmap.Breaks

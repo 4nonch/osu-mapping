@@ -158,6 +158,7 @@ namespace osu.Game.Screens.Edit.Compose.Components.Timeline
                         centreMarker.CreateProxy(),
                         ticks.CreateProxy(),
                         userContent,
+                        new TimelineCloneTimingPointHandler(),
                     }
                 },
             });

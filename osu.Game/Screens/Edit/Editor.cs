@@ -1070,19 +1070,7 @@ namespace osu.Game.Screens.Edit
         /// Same as the timing screen's "Clone to current time" button, cloning the control point group
         /// that is active at the current time (the one the timing screen selects on entry).
         /// </summary>
-        private void cloneTimingPointToCurrentTime()
-        {
-            double time = clock.CurrentTimeAccurate;
-            var source = editorBeatmap.GetActiveControlPointGroupAt(time);
-
-            // Already a point here; the timing screen button is disabled in this case too.
-            if (source?.Time == time)
-                return;
-
-            editorBeatmap.BeginChange();
-            editorBeatmap.AddControlPointGroupAt(time, source);
-            editorBeatmap.EndChange();
-        }
+        private void cloneTimingPointToCurrentTime() => editorBeatmap.CloneActiveControlPointGroupTo(clock.CurrentTimeAccurate);
 
         private void confirmSyncTimingAttributes()
         {
