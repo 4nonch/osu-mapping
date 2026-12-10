@@ -235,8 +235,20 @@ namespace osu.Game.Screens.Menu
             }, 8000);
         }
 
+        /// <summary>
+        /// Whether to quit straight away when the game exits, skipping the fade-out and the "see ya" voice.
+        /// </summary>
+        protected virtual bool SkipExitSequence => false;
+
         public override void OnResuming(ScreenTransitionEvent e)
         {
+            if (SkipExitSequence)
+            {
+                base.OnResuming(e);
+                Schedule(this.Exit);
+                return;
+            }
+
             this.FadeIn(300);
 
             ApplyToBackground(b => b.FadeColour(Color4.Black, 100));

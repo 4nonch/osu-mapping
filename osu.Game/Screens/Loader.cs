@@ -39,6 +39,9 @@ namespace osu.Game.Screens
 
         private IntroScreen getIntroSequence()
         {
+            if (DebugUtils.IsDebugBuild && !DebugUtils.IsNUnitRunning)
+                return new IntroInstant(createMainMenu);
+
             // Headless tests run too fast to load non-circles intros correctly.
             // They will hit the "audio can't play" notification and cause random test failures.
             if (SeasonalUIConfig.ENABLED && !DebugUtils.IsNUnitRunning)
