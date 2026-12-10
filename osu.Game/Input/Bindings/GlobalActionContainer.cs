@@ -638,10 +638,10 @@ namespace osu.Game.Input.Bindings
         [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.TakeAndUploadScreenshot))]
         TakeAndUploadScreeshot,
 
+        // Explicit numbers so upstream additions to this enum don't shift them (key bindings are stored by number).
         [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorCloneTimingPointToCurrentTime))]
-        EditorCloneTimingPointToCurrentTime,
+        EditorCloneTimingPointToCurrentTime = 1000,
 
-        // Explicit number so upstream additions to this enum don't shift it (key bindings are stored by number).
         [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine))]
         EditorCloneTimingPointToCurrentTimeKeepingNextBarLine = 1001,
     }
