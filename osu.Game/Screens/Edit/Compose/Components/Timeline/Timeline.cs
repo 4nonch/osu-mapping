@@ -159,6 +159,7 @@ namespace osu.Game.Screens.Edit.Compose.Components.Timeline
                         ticks.CreateProxy(),
                         userContent,
                         new TimelineCloneTimingPointHandler(),
+                        new TimelineFocusControlPointHandler(),
                     }
                 },
             });

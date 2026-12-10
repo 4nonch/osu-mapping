@@ -21,3 +21,7 @@ but also clone the timing point to the next bar line, unless another timing poin
 ## A / D to move the selected timing point by 1 ms
 
 On the Timing tab, **A** / **D** move the selected timing point 1 ms earlier / later.
+
+## Middle click on the timeline to select the nearest timing point
+
+On the Timing tab, **Middle click** on the timeline selects the nearest timing point within 3 seconds and seeks to it.
