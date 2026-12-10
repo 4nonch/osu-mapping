@@ -9,7 +9,9 @@ using osu.Framework.Testing;
 using osu.Game.Beatmaps;
 using osu.Game.Beatmaps.ControlPoints;
 using osu.Game.Rulesets;
+using osu.Game.Rulesets.Objects;
 using osu.Game.Rulesets.Osu;
+using osu.Game.Rulesets.Osu.Objects;
 using osu.Game.Screens.Edit.Compose.Components.Timeline;
 using osuTK;
 using osuTK.Input;
@@ -24,6 +26,7 @@ namespace osu.Game.Tests.Visual.Editing
         {
             var beatmap = base.CreateBeatmap(ruleset);
 
+            ((Beatmap)beatmap).HitObjects.Clear();
             beatmap.ControlPointInfo.Clear();
             beatmap.ControlPointInfo.Add(0, new TimingControlPoint { BeatLength = 1000 });
             beatmap.ControlPointInfo.Add(2000, new TimingControlPoint { BeatLength = 500 });
@@ -53,7 +56,7 @@ namespace osu.Game.Tests.Visual.Editing
         }
 
         [Test]
-        public void TestAltClickOnTimeline()
+        public void TestShiftClickOnTimeline()
         {
             AddStep("seek to 5000", () => EditorClock.Seek(5000));
 
@@ -61,8 +64,16 @@ namespace osu.Game.Tests.Visual.Editing
             AddStep("plain click", () => InputManager.Click(MouseButton.Left));
             AddAssert("plain click adds nothing", () => EditorBeatmap.ControlPointInfo.Groups.Count == 2);
 
+            AddStep("alt+click", () =>
+            {
+                InputManager.PressKey(Key.LAlt);
+                InputManager.Click(MouseButton.Left);
+                InputManager.ReleaseKey(Key.LAlt);
+            });
+            AddAssert("alt+click adds nothing", () => EditorBeatmap.ControlPointInfo.Groups.Count == 2);
+
             AddStep("seek back to 5000", () => EditorClock.Seek(5000));
-            AddStep("alt+click", () => altClick());
+            AddStep("shift+click", () => shiftClick());
 
             AddAssert("group added near 5500", () => EditorBeatmap.ControlPointInfo.Groups.Count(g => Math.Abs(g.Time - 5500) <= 1) == 1);
             AddAssert("time is whole ms", () => EditorBeatmap.ControlPointInfo.Groups.Last().Time % 1 == 0);
@@ -70,7 +81,7 @@ namespace osu.Game.Tests.Visual.Editing
             AddAssert("effect cloned", () => EditorBeatmap.ControlPointInfo.EffectPoints.Last().KiaiMode);
             AddAssert("playhead not moved", () => EditorClock.CurrentTime == 5000);
 
-            AddStep("alt+click again", () => altClick());
+            AddStep("shift+click again", () => shiftClick());
             AddAssert("still 3 groups", () => EditorBeatmap.ControlPointInfo.Groups.Count == 3);
 
             AddStep("undo", () => InputManager.Keys(PlatformAction.Undo));
@@ -136,6 +147,37 @@ namespace osu.Game.Tests.Visual.Editing
             AddAssert("playhead not moved", () => EditorClock.CurrentTime == 5000);
         }
 
+        [Test]
+        public void TestShiftClickOnHitObjectStillRangeSelects()
+        {
+            HitCircle first = null!;
+            HitCircle second = null!;
+
+            AddStep("add hit objects", () =>
+            {
+                EditorBeatmap.Add(first = new HitCircle { StartTime = 5000 });
+                EditorBeatmap.Add(second = new HitCircle { StartTime = 5250 });
+            });
+            AddStep("seek to 5000", () => EditorClock.Seek(5000));
+
+            AddStep("click first object", () =>
+            {
+                InputManager.MoveMouseTo(blueprintOf(first));
+                InputManager.Click(MouseButton.Left);
+            });
+            AddStep("shift+click second object", () =>
+            {
+                InputManager.MoveMouseTo(blueprintOf(second));
+                shiftClick();
+            });
+
+            AddAssert("both selected", () => EditorBeatmap.SelectedHitObjects.Count == 2);
+            AddAssert("no timing point added", () => EditorBeatmap.ControlPointInfo.Groups.Count == 2);
+        }
+
+        private TimelineHitObjectBlueprint blueprintOf(HitObject hitObject)
+            => Editor.ChildrenOfType<TimelineHitObjectBlueprint>().Single(b => b.Item == hitObject);
+
         private void pressShiftAltT()
         {
             InputManager.PressKey(Key.LShift);
@@ -155,11 +197,11 @@ namespace osu.Game.Tests.Visual.Editing
             return timeline.ToScreenSpace(new Vector2(timeline.DrawWidth / 2 + offset, timeline.DrawHeight / 2));
         }
 
-        private void altClick()
+        private void shiftClick()
         {
-            InputManager.PressKey(Key.LAlt);
+            InputManager.PressKey(Key.LShift);
             InputManager.Click(MouseButton.Left);
-            InputManager.ReleaseKey(Key.LAlt);
+            InputManager.ReleaseKey(Key.LShift);
         }
 
         private void pressShiftT()

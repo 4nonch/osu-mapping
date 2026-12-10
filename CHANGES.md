@@ -9,13 +9,14 @@ In Debug builds the game opens straight to the main menu, and quits right away o
 
 **Shift+T** in the editor does what the Timing tab's "Clone to current time" button does, from any tab.
 
-## Alt+click on the timeline to clone the timing point there
+## Shift+click on the timeline to clone the timing point there
 
-**Alt+Left click** on the editor timeline clones the timing point to the clicked time, like **Shift+T** does for the current time.
+**Shift+Left click** on the editor timeline clones the timing point to the clicked time, like **Shift+T** does for the current time.
+Shift+clicking a hit object still range-selects.
 
 ## Clone the timing point and keep the next bar line
 
-**Shift+Alt+T** and **Shift+Alt+Left click** work like **Shift+T** and **Alt+Left click**,
+**Shift+Alt+T** and **Shift+Alt+Left click** work like **Shift+T** and **Shift+Left click**,
 but also clone the timing point to the next bar line, unless another timing point comes first.
 
 ## A / D to move the selected timing point by 1 ms
