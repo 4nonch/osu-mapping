@@ -26,3 +26,7 @@ On the Timing tab, **A** / **D** move the selected timing point 1 ms earlier / l
 ## Middle click on the timeline to select the nearest timing point
 
 On the Timing tab, **Middle click** on the timeline selects the nearest timing point within 3 seconds and seeks to it.
+
+## Shift+click range selection on the playfield
+
+**Shift+Left click** selects a range of objects on the playfield, like on the timeline.
