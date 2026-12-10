@@ -261,6 +261,61 @@ namespace osu.Game.Screens.Edit
             return group;
         }
 
+        /// <summary>
+        /// Like <see cref="CloneActiveControlPointGroupTo"/>, but first clones the timing point in effect at <paramref name="time"/>
+        /// to the next bar line after <paramref name="time"/>, so the beat grid from that bar line on stays as it was.
+        /// The bar line clone is skipped if another timing point comes at or before that bar line.
+        /// Both clones are one undoable change.
+        /// </summary>
+        /// <returns>The new group at <paramref name="time"/>, or <c>null</c> if a group already starts at <paramref name="time"/>.</returns>
+        [CanBeNull]
+        public ControlPointGroup CloneActiveControlPointGroupToWithNextBarLine(double time)
+        {
+            var source = GetActiveControlPointGroupAt(time);
+
+            if (source?.Time == time)
+                return null;
+
+            BeginChange();
+
+            double? nextBarLine = getNextBarLineToKeep(time);
+
+            if (nextBarLine != null)
+                ControlPointInfo.GroupAt(nextBarLine.Value, true).Add(ControlPointInfo.TimingPointAt(time).DeepClone());
+
+            var group = AddControlPointGroupAt(time, source);
+
+            EndChange();
+
+            return group;
+        }
+
+        /// <summary>
+        /// The time of the first bar line (white "main" delimiter on the timeline) after <paramref name="time"/>,
+        /// or <c>null</c> if there is nothing to keep: no timing point before <paramref name="time"/>,
+        /// or the next timing point comes at or before that bar line.
+        /// </summary>
+        private double? getNextBarLineToKeep(double time)
+        {
+            var timingPoint = ControlPointInfo.TimingPoints.LastOrDefault(p => p.Time <= time);
+
+            if (timingPoint == null)
+                return null;
+
+            double barLength = timingPoint.BeatLength * timingPoint.TimeSignature.Numerator;
+
+            // Within a millisecond of a bar line counts as on it, so the next one is a whole bar later.
+            int barsPassed = (int)Math.Floor((time - timingPoint.Time + 1) / barLength);
+            double nextBarLine = timingPoint.Time + (barsPassed + 1) * barLength;
+
+            var nextTimingPoint = ControlPointInfo.TimingPoints.FirstOrDefault(p => p.Time > time);
+
+            if (nextTimingPoint != null && nextTimingPoint.Time <= nextBarLine + 1)
+                return null;
+
+            return nextBarLine;
+        }
+
         public readonly BindableList<BreakPeriod> Breaks;
 
         SortedList<BreakPeriod> IBeatmap.Breaks

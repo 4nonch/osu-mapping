@@ -456,6 +456,11 @@ namespace osu.Game.Screens.Edit
                                             {
                                                 Hotkey = new Hotkey(GlobalAction.EditorCloneTimingPointToCurrentTime),
                                             },
+                                            new EditorMenuItem(GlobalActionKeyBindingStrings.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine, MenuItemType.Standard,
+                                                cloneTimingPointToCurrentTimeKeepingNextBarLine)
+                                            {
+                                                Hotkey = new Hotkey(GlobalAction.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine),
+                                            },
                                             new EditorMenuItem(EditorStrings.SnapAllNotesToCurrentSnapDivisor, MenuItemType.Destructive, confirmSnapAllHitObjectsToCurrentDivisor),
                                             new EditorMenuItem(LocalisableString.Interpolate($@"{EditorStrings.Synchronise}..."), MenuItemType.Destructive, confirmSyncTimingAttributes)
                                             {
@@ -821,6 +826,10 @@ namespace osu.Game.Screens.Edit
                     cloneTimingPointToCurrentTime();
                     return true;
 
+                case GlobalAction.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine:
+                    cloneTimingPointToCurrentTimeKeepingNextBarLine();
+                    return true;
+
                 // Track traversal keys.
                 // Matching osu-stable implementations.
                 case GlobalAction.EditorSeekToStart:
@@ -1071,6 +1080,12 @@ namespace osu.Game.Screens.Edit
         /// that is active at the current time (the one the timing screen selects on entry).
         /// </summary>
         private void cloneTimingPointToCurrentTime() => editorBeatmap.CloneActiveControlPointGroupTo(clock.CurrentTimeAccurate);
+
+        /// <summary>
+        /// Like <see cref="cloneTimingPointToCurrentTime"/>, but also clones the timing point to the next bar line
+        /// (unless another timing point comes first), so the grid after it is kept.
+        /// </summary>
+        private void cloneTimingPointToCurrentTimeKeepingNextBarLine() => editorBeatmap.CloneActiveControlPointGroupToWithNextBarLine(clock.CurrentTimeAccurate);
 
         private void confirmSyncTimingAttributes()
         {

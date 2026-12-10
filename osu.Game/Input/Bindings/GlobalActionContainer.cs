@@ -187,6 +187,7 @@ namespace osu.Game.Input.Bindings
             new KeyBinding(new[] { InputKey.Control, InputKey.Shift, InputKey.U }, GlobalAction.EditorSubmitBeatmap),
             new KeyBinding(new[] { InputKey.Control, InputKey.Shift, InputKey.O }, GlobalAction.EditorEditExternally),
             new KeyBinding(new[] { InputKey.Shift, InputKey.T }, GlobalAction.EditorCloneTimingPointToCurrentTime),
+            new KeyBinding(new[] { InputKey.Shift, InputKey.Alt, InputKey.T }, GlobalAction.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine),
         };
 
         private static IEnumerable<KeyBinding> editorTestPlayKeyBindings => new[]
@@ -639,6 +640,10 @@ namespace osu.Game.Input.Bindings
 
         [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorCloneTimingPointToCurrentTime))]
         EditorCloneTimingPointToCurrentTime,
+
+        // Explicit number so upstream additions to this enum don't shift it (key bindings are stored by number).
+        [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine))]
+        EditorCloneTimingPointToCurrentTimeKeepingNextBarLine = 1001,
     }
 
     public enum GlobalActionCategory

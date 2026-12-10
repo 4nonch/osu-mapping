@@ -12,6 +12,7 @@ namespace osu.Game.Screens.Edit.Compose.Components.Timeline
     /// <summary>
     /// Sits in front of the timeline waveform. Alt+left click clones the control point group in effect
     /// at the clicked time to that time (rounded to a whole millisecond, not snapped).
+    /// Shift+Alt+left click does the same, but first also clones the timing point to the next bar line.
     /// All other input passes through.
     /// </summary>
     public partial class TimelineCloneTimingPointHandler : Drawable
@@ -33,10 +34,15 @@ namespace osu.Game.Screens.Edit.Compose.Components.Timeline
         {
             handledMouseDown = false;
 
-            if (e.Button != MouseButton.Left || !e.AltPressed || e.ControlPressed || e.ShiftPressed || e.SuperPressed)
+            if (e.Button != MouseButton.Left || !e.AltPressed || e.ControlPressed || e.SuperPressed)
                 return false;
 
-            editorBeatmap.CloneActiveControlPointGroupTo(Math.Round(timeline.TimeAtPosition(e.MousePosition.X)));
+            double time = Math.Round(timeline.TimeAtPosition(e.MousePosition.X));
+
+            if (e.ShiftPressed)
+                editorBeatmap.CloneActiveControlPointGroupToWithNextBarLine(time);
+            else
+                editorBeatmap.CloneActiveControlPointGroupTo(time);
 
             handledMouseDown = true;
             return true;

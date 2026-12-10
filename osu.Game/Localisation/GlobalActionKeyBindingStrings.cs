@@ -504,6 +504,11 @@ namespace osu.Game.Localisation
         /// </summary>
         public static LocalisableString EditorCloneTimingPointToCurrentTime => new TranslatableString(getKey(@"editor_clone_timing_point_to_current_time"), @"Clone timing point to current time");
 
+        /// <summary>
+        /// "Clone timing point to current time, keeping next bar line"
+        /// </summary>
+        public static LocalisableString EditorCloneTimingPointToCurrentTimeKeepingNextBarLine => new TranslatableString(getKey(@"editor_clone_timing_point_to_current_time_keeping_next_bar_line"), @"Clone timing point to current time, keeping next bar line");
+
         private static string getKey(string key) => $@"{prefix}:{key}";
     }
 }
