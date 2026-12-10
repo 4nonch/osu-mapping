@@ -15,6 +15,5 @@ In Debug builds the game opens straight to the main menu, and quits right away o
 
 ## Clone the timing point and keep the next bar line
 
-**Shift+Alt+T** (current time) and **Shift+Alt+Left click** (on the timeline) work like **Shift+T** and **Alt+Left click**,
-but first clone the timing point to the next bar line (the white line at the start of a bar), so the grid from there on stays put.
-If another timing point comes at or before that bar line, only the clone at the current or clicked time is added.
+**Shift+Alt+T** and **Shift+Alt+Left click** work like **Shift+T** and **Alt+Left click**,
+but also clone the timing point to the next bar line, unless another timing point comes first.
