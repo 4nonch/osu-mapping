@@ -38,3 +38,7 @@ On the Timing tab, **Middle click** on the timeline selects the nearest timing p
 ## Alt+1–3 and Alt+` to set the playback speed
 
 In the editor, **Alt+1** / **Alt+2** / **Alt+3** set the playback speed to 25% / 50% / 75%, and **Alt+`** resets it to 100%.
+
+## Timeline hit object size and opacity
+
+**View → Timeline → Hit object size / Hit object opacity** make objects on the timeline smaller or more transparent, so the waveform stays visible.

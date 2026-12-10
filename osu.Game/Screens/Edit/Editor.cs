@@ -410,6 +410,10 @@ namespace osu.Game.Screens.Edit
                                                 Items =
                                                 [
                                                     new WaveformOpacityMenuItem(config.GetBindable<float>(OsuSetting.EditorWaveformOpacity)),
+                                                    new PercentageMenuItem(EditorStrings.TimelineHitObjectSize,
+                                                        config.GetBindable<float>(OsuSetting.EditorTimelineHitObjectSize), 0.5f, 0.75f, 1f),
+                                                    new PercentageMenuItem(EditorStrings.TimelineHitObjectOpacity,
+                                                        config.GetBindable<float>(OsuSetting.EditorTimelineHitObjectOpacity), 0.25f, 0.5f, 0.75f, 1f),
                                                     new ToggleMenuItem(EditorStrings.TimelineShowTimingChanges)
                                                     {
                                                         State = { BindTarget = editorTimelineShowTimingChanges }

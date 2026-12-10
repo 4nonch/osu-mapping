@@ -17,6 +17,7 @@ using osu.Framework.Graphics.Shapes;
 using osu.Framework.Input.Events;
 using osu.Framework.Threading;
 using osu.Framework.Utils;
+using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Overlays;
@@ -32,6 +33,9 @@ namespace osu.Game.Screens.Edit.Compose.Components.Timeline
     public partial class TimelineHitObjectBlueprint : SelectionBlueprint<HitObject>
     {
         private const float circle_size = 32;
+
+        private readonly Bindable<float> hitObjectSize = new Bindable<float>(1);
+        private readonly Bindable<float> hitObjectOpacity = new Bindable<float>(1);
 
         private Container? repeatsContainer;
 
@@ -137,9 +141,24 @@ namespace osu.Game.Screens.Edit.Compose.Components.Timeline
             }
         }
 
+        [BackgroundDependencyLoader]
+        private void load(OsuConfigManager config)
+        {
+            config.BindWith(OsuSetting.EditorTimelineHitObjectSize, hitObjectSize);
+            config.BindWith(OsuSetting.EditorTimelineHitObjectOpacity, hitObjectOpacity);
+        }
+
         protected override void LoadComplete()
         {
             base.LoadComplete();
+
+            hitObjectSize.BindValueChanged(size =>
+            {
+                Height = circle_size * size.NewValue;
+                comboIndexText.Font = comboIndexText.Font.With(size: Height * 0.5f);
+            }, true);
+
+            hitObjectOpacity.BindValueChanged(_ => updateOpacity(), true);
 
             switch (Item)
             {
@@ -170,12 +189,23 @@ namespace osu.Game.Screens.Edit.Compose.Components.Timeline
         {
             // base logic hides selected blueprints when not selected, but timeline doesn't do that.
             updateColour();
+            updateOpacity();
         }
 
         protected override void OnDeselected()
         {
             // base logic hides selected blueprints when not selected, but timeline doesn't do that.
             updateColour();
+            updateOpacity();
+        }
+
+        private void updateOpacity()
+        {
+            // keep selected objects fully opaque so the selection stays easy to see.
+            float alpha = IsSelected ? 1 : hitObjectOpacity.Value;
+
+            circle.Alpha = alpha;
+            colouredComponents.Alpha = alpha;
         }
 
         private void updateColour()
@@ -302,10 +332,17 @@ namespace osu.Game.Screens.Edit.Compose.Components.Timeline
         {
             public Tick()
             {
-                Size = new Vector2(circle_size / 4);
+                RelativeSizeAxes = Axes.Y;
+                Height = 0.25f;
                 Anchor = Anchor.CentreLeft;
                 Origin = Anchor.Centre;
                 RelativePositionAxes = Axes.X;
+            }
+
+            protected override void Update()
+            {
+                base.Update();
+                Width = DrawHeight;
             }
         }
 
@@ -337,7 +374,6 @@ namespace osu.Game.Screens.Edit.Compose.Components.Timeline
             {
                 this.hitObject = hitObject;
 
-                CornerRadius = circle_size / 2;
                 Masking = true;
                 Size = new Vector2(circle_size, 1);
                 Anchor = Anchor.CentreRight;
@@ -360,6 +396,15 @@ namespace osu.Game.Screens.Edit.Compose.Components.Timeline
 
                 updateState();
                 FinishTransforms();
+            }
+
+            protected override void Update()
+            {
+                base.Update();
+
+                // keep this a circle when the blueprint height changes (see OsuSetting.EditorTimelineHitObjectSize).
+                Width = DrawHeight;
+                CornerRadius = DrawHeight / 2;
             }
 
             protected override bool OnHover(HoverEvent e)
@@ -533,6 +578,17 @@ namespace osu.Game.Screens.Edit.Compose.Components.Timeline
             public override bool ReceivePositionalInputAt(Vector2 screenSpacePos) => Content.ReceivePositionalInputAt(screenSpacePos);
 
             public override Quad ScreenSpaceDrawQuad => Content.ScreenSpaceDrawQuad;
+
+            protected override void Update()
+            {
+                base.Update();
+
+                // externalise the end caps by half the height, so they stay round at any blueprint height.
+                float capSize = -DrawHeight / 2f;
+
+                if (Padding.Left != capSize)
+                    Padding = new MarginPadding { Horizontal = capSize };
+            }
 
             public ExtendableCircle()
             {
