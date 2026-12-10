@@ -17,3 +17,7 @@ In Debug builds the game opens straight to the main menu, and quits right away o
 
 **Shift+Alt+T** and **Shift+Alt+Left click** work like **Shift+T** and **Alt+Left click**,
 but also clone the timing point to the next bar line, unless another timing point comes first.
+
+## A / D to move the selected timing point by 1 ms
+
+On the Timing tab, **A** / **D** move the selected timing point 1 ms earlier / later.

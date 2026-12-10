@@ -509,6 +509,16 @@ namespace osu.Game.Localisation
         /// </summary>
         public static LocalisableString EditorCloneTimingPointToCurrentTimeKeepingNextBarLine => new TranslatableString(getKey(@"editor_clone_timing_point_to_current_time_keeping_next_bar_line"), @"Clone timing point to current time, keeping next bar line");
 
+        /// <summary>
+        /// "Move selected timing point 1ms earlier"
+        /// </summary>
+        public static LocalisableString EditorMoveSelectedTimingPointEarlier => new TranslatableString(getKey(@"editor_move_selected_timing_point_earlier"), @"Move selected timing point 1ms earlier");
+
+        /// <summary>
+        /// "Move selected timing point 1ms later"
+        /// </summary>
+        public static LocalisableString EditorMoveSelectedTimingPointLater => new TranslatableString(getKey(@"editor_move_selected_timing_point_later"), @"Move selected timing point 1ms later");
+
         private static string getKey(string key) => $@"{prefix}:{key}";
     }
 }

@@ -151,6 +151,8 @@ namespace osu.Game.Input.Bindings
             new KeyBinding(new[] { InputKey.Shift, InputKey.G }, GlobalAction.EditorCycleGridType),
             new KeyBinding(new[] { InputKey.F5 }, GlobalAction.EditorTestGameplay),
             new KeyBinding(new[] { InputKey.T }, GlobalAction.EditorTapForBPM),
+            new KeyBinding(new[] { InputKey.A }, GlobalAction.EditorMoveSelectedTimingPointEarlier),
+            new KeyBinding(new[] { InputKey.D }, GlobalAction.EditorMoveSelectedTimingPointLater),
             new KeyBinding(new[] { InputKey.Control, InputKey.H }, GlobalAction.EditorFlipHorizontally),
             new KeyBinding(new[] { InputKey.Control, InputKey.J }, GlobalAction.EditorFlipVertically),
             new KeyBinding(new[] { InputKey.Control, InputKey.Alt, InputKey.MouseWheelDown }, GlobalAction.EditorDecreaseDistanceSpacing),
@@ -644,6 +646,12 @@ namespace osu.Game.Input.Bindings
 
         [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine))]
         EditorCloneTimingPointToCurrentTimeKeepingNextBarLine = 1001,
+
+        [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorMoveSelectedTimingPointEarlier))]
+        EditorMoveSelectedTimingPointEarlier = 1002,
+
+        [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorMoveSelectedTimingPointLater))]
+        EditorMoveSelectedTimingPointLater = 1003,
     }
 
     public enum GlobalActionCategory
