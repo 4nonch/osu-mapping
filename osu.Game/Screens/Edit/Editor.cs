@@ -223,6 +223,7 @@ namespace osu.Game.Screens.Edit
         private Bindable<bool> editorTimelineShowBreaks;
         private Bindable<bool> editorTimelineShowTicks;
         private Bindable<bool> editorContractSidebars;
+        private Bindable<bool> editorAllowPlaybackSpeedInTimingMode;
 
         /// <summary>
         /// This controls the opacity of components like the timelines, sidebars, etc.
@@ -339,6 +340,7 @@ namespace osu.Game.Screens.Edit
             editorTimelineShowBreaks = config.GetBindable<bool>(OsuSetting.EditorTimelineShowBreaks);
             editorTimelineShowTicks = config.GetBindable<bool>(OsuSetting.EditorTimelineShowTicks);
             editorContractSidebars = config.GetBindable<bool>(OsuSetting.EditorContractSidebars);
+            editorAllowPlaybackSpeedInTimingMode = config.GetBindable<bool>(OsuSetting.EditorAllowPlaybackSpeedInTimingMode);
 
             // These two settings don't work together. Make them mutually exclusive to let the user know.
             editorAutoSeekOnPlacement.BindValueChanged(enabled =>
@@ -467,6 +469,11 @@ namespace osu.Game.Screens.Edit
                                                 Action = { Disabled = loadableBeatmap.BeatmapSetInfo.Beatmaps.Count < 2 }
                                             },
                                             bookmarkController.Menu,
+                                            new OsuMenuItemSpacer(),
+                                            new ToggleMenuItem(EditorStrings.AllowPlaybackSpeedInTimingMode)
+                                            {
+                                                State = { BindTarget = editorAllowPlaybackSpeedInTimingMode },
+                                            },
                                         }
                                     }
                                 }

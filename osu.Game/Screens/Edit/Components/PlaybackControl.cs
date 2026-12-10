@@ -16,6 +16,7 @@ using osu.Framework.Graphics.Sprites;
 using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Input.Events;
 using osu.Framework.Localisation;
+using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
@@ -34,10 +35,13 @@ namespace osu.Game.Screens.Edit.Components
 
         private readonly Bindable<EditorScreenMode> currentScreenMode = new Bindable<EditorScreenMode>();
         private readonly BindableNumber<double> tempoAdjustment = new BindableDouble(1);
+        private Bindable<bool> allowSpeedInTimingMode = null!;
 
         [BackgroundDependencyLoader]
-        private void load(OverlayColourProvider colourProvider, Editor? editor)
+        private void load(OverlayColourProvider colourProvider, OsuConfigManager config, Editor? editor)
         {
+            allowSpeedInTimingMode = config.GetBindable<bool>(OsuSetting.EditorAllowPlaybackSpeedInTimingMode);
+
             Background.Colour = colourProvider.Background4;
 
             Children = new Drawable[]
@@ -85,22 +89,26 @@ namespace osu.Game.Screens.Edit.Components
         {
             base.LoadComplete();
 
-            currentScreenMode.BindValueChanged(_ =>
+            currentScreenMode.BindValueChanged(_ => updateSpeedRestriction());
+            allowSpeedInTimingMode.BindValueChanged(_ => updateSpeedRestriction(), true);
+        }
+
+        private void updateSpeedRestriction()
+        {
+            if (currentScreenMode.Value == EditorScreenMode.Timing && !allowSpeedInTimingMode.Value)
             {
-                if (currentScreenMode.Value == EditorScreenMode.Timing)
-                {
-                    tempoAdjustment.Value = 1;
-                    tempoAdjustment.Disabled = true;
-                    playbackSpeedControl.FadeTo(0.5f, 400, Easing.OutQuint);
-                    playbackSpeedControl.TooltipText = "Speed adjustment is unavailable in timing mode. Timing at slower speeds is inaccurate due to resampling artifacts.";
-                }
-                else
-                {
-                    tempoAdjustment.Disabled = false;
-                    playbackSpeedControl.FadeTo(1, 400, Easing.OutQuint);
-                    playbackSpeedControl.TooltipText = default;
-                }
-            });
+                tempoAdjustment.Disabled = false;
+                tempoAdjustment.Value = 1;
+                tempoAdjustment.Disabled = true;
+                playbackSpeedControl.FadeTo(0.5f, 400, Easing.OutQuint);
+                playbackSpeedControl.TooltipText = "Speed adjustment is unavailable in timing mode. Timing at slower speeds is inaccurate due to resampling artifacts.";
+            }
+            else
+            {
+                tempoAdjustment.Disabled = false;
+                playbackSpeedControl.FadeTo(1, 400, Easing.OutQuint);
+                playbackSpeedControl.TooltipText = default;
+            }
         }
 
         protected override void Dispose(bool isDisposing)

@@ -30,3 +30,7 @@ On the Timing tab, **Middle click** on the timeline selects the nearest timing p
 ## Shift+click range selection on the playfield
 
 **Shift+Left click** selects a range of objects on the playfield, like on the timeline.
+
+## Option to allow playback speed on the Timing tab
+
+**Timing → Allow playback speed adjustment in timing mode** removes the Timing tab's lock on playback speed and its "Speed adjustment is unavailable in timing mode" warning. Off by default.
