@@ -11,7 +11,7 @@ A personal fork of [ppy/osu](https://github.com/ppy/osu), built in Debug and use
 
 ```shell
 make build                       # build only
-dotnet run --project osu.Desktop # build and run
+make run                         # build and run
 ```
 
 If the build fails on packages, run `dotnet restore` first.
