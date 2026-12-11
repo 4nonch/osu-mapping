@@ -441,6 +441,11 @@ namespace osu.Game.Localisation
         /// </summary>
         public static LocalisableString TimelineHitObjectOpacity => new TranslatableString(getKey(@"timeline_hit_object_opacity"), @"Hit object opacity");
 
+        /// <summary>
+        /// "Playfield waveform opacity (mania)"
+        /// </summary>
+        public static LocalisableString PlayfieldWaveformOpacity => new TranslatableString(getKey(@"playfield_waveform_opacity"), @"Playfield waveform opacity (mania)");
+
         private static string getKey(string key) => $@"{prefix}:{key}";
     }
 }

@@ -43,3 +43,8 @@ In the editor, **Alt+1** / **Alt+2** / **Alt+3** set the playback speed to 25% /
 ## Timeline hit object size and opacity
 
 **View → Timeline → Hit object size / Hit object opacity** make objects on the timeline smaller or more transparent, so the waveform stays visible.
+
+## Waveform on the osu!mania playfield
+
+**View → Playfield waveform opacity (mania)** draws the track's waveform vertically behind the notes on the Compose tab, scrolling with them.
+It's hidden while **Show speed changes** is on, since with speed changes applied it can't line up with the notes. Off (0%) by default.

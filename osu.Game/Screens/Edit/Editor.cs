@@ -428,6 +428,8 @@ namespace osu.Game.Screens.Edit
                                                     },
                                                 ]
                                             },
+                                            new PercentageMenuItem(EditorStrings.PlayfieldWaveformOpacity,
+                                                config.GetBindable<float>(OsuSetting.EditorPlayfieldWaveformOpacity), 0f, 0.25f, 0.5f, 0.75f, 1f),
                                             new OsuMenuItemSpacer(),
                                             new BackgroundDimMenuItem(editorBackgroundDim),
                                             new ToggleMenuItem(EditorStrings.ShowStoryboard)
