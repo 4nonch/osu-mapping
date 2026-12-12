@@ -48,3 +48,14 @@ In the editor, **Alt+1** / **Alt+2** / **Alt+3** set the playback speed to 25% /
 
 **View → Playfield waveform opacity (mania)** draws the track's waveform vertically behind the notes on the Compose tab, scrolling with them.
 It's hidden while **Show speed changes** is on, since with speed changes applied it can't line up with the notes. Off (0%) by default.
+
+## Detect timing on the Timing tab
+
+**Detect timing** on the Timing tab finds the track's red lines with the [Beat This!](https://github.com/CPJKU/beat_this) model and replaces the timing points (one undo step).
+Doubtful lines and ranges to check by ear are listed in the notification.
+
+The model isn't included. Put [beat_this.onnx](https://huggingface.co/musetric/beat-this-onnx/resolve/main/beat_this.onnx) (190 MB) and [mel-filterbank.bin](https://huggingface.co/musetric/beat-this-onnx/resolve/main/mel-filterbank.bin) into the `beat-this` folder in osu!'s data folder:
+- Linux: `~/.local/share/osu-development/beat-this`
+- Windows: `%APPDATA%\osu-development\beat-this`
+
+Release builds use `osu` instead of `osu-development`. **Detect timing** creates the folder and offers to open it if the files are missing.

@@ -82,6 +82,7 @@ namespace osu.Game.Screens.Edit.Timing
                                     Anchor = Anchor.CentreLeft,
                                     Origin = Anchor.CentreLeft,
                                 },
+                                new DetectTimingButton(),
                             }
                         },
                         new FillFlowContainer
