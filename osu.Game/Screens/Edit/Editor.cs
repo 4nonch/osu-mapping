@@ -1386,6 +1386,7 @@ namespace osu.Game.Screens.Edit
         {
             yield return createDifficultyCreationMenu();
             yield return createDifficultySwitchMenu();
+            yield return createImportDifficultyMenuItem();
             yield return new OsuMenuItemSpacer();
             yield return new EditorMenuItem(EditorStrings.DeleteDifficulty, MenuItemType.Destructive, deleteDifficulty) { Action = { Disabled = Beatmap.Value.BeatmapSetInfo.Beatmaps.Count < 2 } };
             yield return new OsuMenuItemSpacer();
@@ -1559,7 +1560,7 @@ namespace osu.Game.Screens.Edit
                 // so that it will not show the save dialog on exit.
                 updateLastSavedHash();
 
-                beatmapManager.DeleteDifficultyImmediately(difficultyToDelete);
+                deleteDifficultyAndUnusedFiles(difficultyToDelete);
 
                 int deletedIndex = difficultiesBeforeDeletion.IndexOf(difficultyToDelete);
                 // of note, we're still working with the cloned version, so indices are all prior to deletion.

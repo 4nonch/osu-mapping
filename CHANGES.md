@@ -59,3 +59,12 @@ The model isn't included. Put [beat_this.onnx](https://huggingface.co/musetric/b
 - Windows: `%APPDATA%\osu-development\beat-this`
 
 Release builds use `osu` instead of `osu-development`. **Detect timing** creates the folder and offers to open it if the files are missing.
+
+## Import a difficulty from another beatmap
+
+**File → Import difficulty from another beatmap...** copies a difficulty from another map in your library into the current set, with its own song, background and hitsounds. The source map isn't changed.
+Files that clash with the set's are renamed, or moved to a free custom sample index for default-named hitsounds. The source's `.osb` storyboard isn't imported.
+
+## Deleting a difficulty removes its unused files
+
+**File → Delete difficulty** also removes the files only that difficulty used, such as its song, background and keysounds.
