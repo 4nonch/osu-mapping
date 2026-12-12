@@ -11,6 +11,10 @@ namespace osu.Game.Screens.Edit
         /// <summary>
         /// Delete the given difficulty along with the files of the set which only it used.
         /// </summary>
-        private void deleteDifficultyAndUnusedFiles(BeatmapInfo difficulty) => DifficultyDeleter.Delete(beatmapManager, realm, difficulty);
+        private void deleteDifficultyAndUnusedFiles(BeatmapInfo difficulty)
+        {
+            DifficultyDeleter.Delete(beatmapManager, realm, difficulty);
+            removeMainDifficultyDesignation(difficulty);
+        }
     }
 }

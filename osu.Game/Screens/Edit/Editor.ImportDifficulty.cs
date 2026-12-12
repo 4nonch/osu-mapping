@@ -2,9 +2,11 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using System.Collections.Generic;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Shapes;
+using osu.Framework.Graphics.UserInterface;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Screens.Edit.Components.Menus;
 using osu.Game.Screens.Edit.ImportDifficulty;
@@ -16,6 +18,12 @@ namespace osu.Game.Screens.Edit
     {
         private Container? importDifficultyLayer;
         private ImportDifficultyOverlay? importDifficultyOverlay;
+
+        private IEnumerable<MenuItem> createMappingFileMenuItems()
+        {
+            yield return createImportDifficultyMenuItem();
+            yield return createSetAsMainDifficultyMenuItem();
+        }
 
         private EditorMenuItem createImportDifficultyMenuItem()
         {

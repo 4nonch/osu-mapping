@@ -68,3 +68,7 @@ Files that clash with the set's are renamed, or moved to a free custom sample in
 ## Deleting a difficulty removes its unused files
 
 **File → Delete difficulty** also removes the files only that difficulty used, such as its song, background and keysounds.
+
+## Set the main difficulty
+
+**File → Set as main difficulty** makes the set show this difficulty's title and background, also after exporting.

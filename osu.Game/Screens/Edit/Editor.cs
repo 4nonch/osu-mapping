@@ -1386,7 +1386,7 @@ namespace osu.Game.Screens.Edit
         {
             yield return createDifficultyCreationMenu();
             yield return createDifficultySwitchMenu();
-            yield return createImportDifficultyMenuItem();
+            foreach (var item in createMappingFileMenuItems()) yield return item;
             yield return new OsuMenuItemSpacer();
             yield return new EditorMenuItem(EditorStrings.DeleteDifficulty, MenuItemType.Destructive, deleteDifficulty) { Action = { Disabled = Beatmap.Value.BeatmapSetInfo.Beatmaps.Count < 2 } };
             yield return new OsuMenuItemSpacer();
