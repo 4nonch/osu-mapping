@@ -39,7 +39,7 @@ namespace osu.Game.Screens
 
         private IntroScreen getIntroSequence()
         {
-            if (DebugUtils.IsDebugBuild && !DebugUtils.IsNUnitRunning)
+            if (introSequence == IntroSequence.None)
                 return new IntroInstant(createMainMenu);
 
             // Headless tests run too fast to load non-circles intros correctly.

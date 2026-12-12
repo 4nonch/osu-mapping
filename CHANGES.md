@@ -1,9 +1,9 @@
 # Changes from upstream
 
-## No intro or exit animation in Debug builds
+## Option to turn off the intro and exit animations
 
-In Debug builds the game opens straight to the main menu, and quits right away on exit
-(no fade-out, no "see ya" voice). Release builds are unchanged.
+**User Interface → Main Menu → Intro sequence → None** opens the game straight to the main menu, and quits right away on exit
+(no fade-out, no "see ya" voice).
 
 ## Hotkey to clone the timing point to the current time
 
