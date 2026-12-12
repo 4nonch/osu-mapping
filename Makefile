@@ -1,10 +1,10 @@
 .PHONY: build run check-update
 
 build:
-	dotnet build osu.Desktop
+	dotnet build osu.Desktop -p:UseCurrentRuntimeIdentifier=true
 
 run:
-	dotnet run --project osu.Desktop
+	dotnet run --project osu.Desktop -p:UseCurrentRuntimeIdentifier=true
 
 # Show the newest upstream release and the one the mapping branch is based on.
 check-update:
