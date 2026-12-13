@@ -20,6 +20,6 @@ Opening and test-playing them is fine. Saving your new difficulty rewrites only 
 
 Don't use actions that apply changes to all difficulties: they rewrite the published ones too.
 
-## Shortcut for a single difficulty on the same song
+## Shortcut for a single difficulty
 
-In the official client, open the map, use **File → Edit externally**, copy your `.osu` into the folder (its `AudioFilename:` must match the map's audio) and finish the edit. This doesn't copy or rename hitsound files, so use the steps above if your difficulty has its own.
+In the official client, open the map, use **File → Edit externally**, copy your `.osu` and the files it uses that the map doesn't have (e.g. its own audio or background) into the folder, and finish the edit. Use names not already in the folder and match them in the `.osu`. Nothing is renamed for you, so for keysounds and hitsounds use the steps above.
