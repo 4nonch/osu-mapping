@@ -64,6 +64,7 @@ Release builds use `osu` instead of `osu-development`. **Detect timing** creates
 
 **File → Import difficulty from another beatmap...** copies a difficulty from another map in your library into the current set, with its own song, background and hitsounds. The source map isn't changed.
 Files that clash with the set's are renamed, or moved to a free custom sample index for default-named hitsounds. The source's `.osb` storyboard isn't imported.
+To add a difficulty to a published map, see [docs/adding-a-difficulty-to-a-published-map.md](docs/adding-a-difficulty-to-a-published-map.md).
 
 ## Deleting a difficulty removes its unused files
 
