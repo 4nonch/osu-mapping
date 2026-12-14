@@ -9,6 +9,11 @@ git config rerere.enabled true
 git config merge.ours.driver true    # keeps our README.md (see .gitattributes)
 ```
 
+## Automation
+`.github/workflows/official-update.yml` checks daily for a new `-lazer` tag and opens either a PR
+"Update to official release <tag>" (tested, never merged) or, on conflicts or changed workflow files,
+an issue "Update to <tag> needs manual merge": then do the steps below. One per release.
+
 ## Steps
 ```
 make check-update
@@ -17,9 +22,11 @@ git switch master && git pull
 git switch -c upstream/<tag>
 git merge <tag> -m "Merge official release <tag>"
 ```
-Only official releases: tags ending in `-lazer` (e.g. `2026.1117.0-lazer`). They are what players
-get: each has a GitHub release with downloads and a changelog page. Plain tags (`2026.1208.0`)
+Only official releases: tags ending in `-lazer`. They are what players
+get: each has a GitHub release with downloads and a changelog page. Plain tags (no suffix)
 are never released, and `-tachyon` tags are a test stream. Don't merge either.
+
+Hotfix releases (tag not on ppy's `master`): merge them too; expect small conflicts.
 
 Conflicts: keep both sides, then `git add <file>` and `git merge --continue`.
 [CONFLICTS.md](CONFLICTS.md) says what the fork changed in each file.
