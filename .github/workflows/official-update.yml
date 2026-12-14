@@ -37,6 +37,7 @@ jobs:
       pr: ${{ steps.publish.outputs.pr }}
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }} # else gh picks the upstream remote (ppy/osu)
     steps:
       - name: Checkout
         uses: actions/checkout@v6
