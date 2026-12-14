@@ -1,8 +1,8 @@
 # Changes from upstream
 
-## Own data folder
+## Own name and data folder
 
-The client keeps its data in its own `osu-mapping` folder
+The client is called **osu!mapping unofficial** and keeps its data in its own `osu-mapping` folder
 (`~/.local/share/osu-mapping`, `%APPDATA%\osu-mapping`). Debug builds use `osu-mapping-dev`.
 It never uses the official client's `osu` folder.
 
