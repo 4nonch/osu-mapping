@@ -17,6 +17,10 @@ Installing or uninstalling it doesn't change the official client's registrations
 The client sends no crash reports to ppy and has no release stream setting.
 After an update, the notification opens this fork's release page instead of the official changelog.
 
+## Updates only when you agree
+
+The client checks this fork's GitHub releases for updates and asks before downloading one.
+
 ## Option to turn off the intro and exit animations
 
 **User Interface → Main Menu → Intro sequence → None** opens the game straight to the main menu, and quits right away on exit
