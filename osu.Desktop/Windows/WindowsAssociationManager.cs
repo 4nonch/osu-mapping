@@ -37,11 +37,14 @@ namespace osu.Desktop.Windows
         /// Program ID prefix used for file associations. Should be relatively short since the full program ID has a 39 character limit,
         /// see https://learn.microsoft.com/en-us/windows/win32/com/-progid--key.
         /// </summary>
-        private const string program_id_file_prefix = "osu.File";
+        /// <remarks>
+        /// The fork uses its own program IDs and capability key, so that installing or uninstalling it never changes the official client's registrations.
+        /// </remarks>
+        private const string program_id_file_prefix = "osumapping.File";
 
-        private const string program_id_protocol_prefix = "osu.Uri";
+        private const string program_id_protocol_prefix = "osumapping.Uri";
 
-        private static readonly ApplicationCapability application_capability = new ApplicationCapability(@"osu", @"Software\ppy\osu\Capabilities", "osu!(lazer)");
+        private static readonly ApplicationCapability application_capability = new ApplicationCapability(@"osu-mapping", @"Software\osu-mapping\Capabilities", "osu!mapping unofficial");
 
         private static readonly FileAssociation[] file_associations =
         {
@@ -51,11 +54,10 @@ namespace osu.Desktop.Windows
             new FileAssociation(@".osk", WindowsAssociationManagerStrings.OsuSkin, Icons.Beatmap),
         };
 
-        private static readonly UriAssociation[] uri_associations =
-        {
-            new UriAssociation(@"osu", WindowsAssociationManagerStrings.OsuProtocol, Icons.Lazer),
-            new UriAssociation(@"osump", WindowsAssociationManagerStrings.OsuMultiplayer, Icons.Lazer),
-        };
+        /// <remarks>
+        /// The fork registers no URI protocols: <c>osu://</c> and <c>osump://</c> links keep opening the official client.
+        /// </remarks>
+        private static readonly UriAssociation[] uri_associations = Array.Empty<UriAssociation>();
 
         /// <summary>
         /// Installs file and URI associations.

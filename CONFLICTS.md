@@ -9,6 +9,7 @@ Disable official code rather than deleting files.
 | `CONTRIBUTING.md` | Replaced; kept automatically during merges |
 | `.gitattributes` | `merge=ours` for `README.md` and `CONTRIBUTING.md`, so merges keep the fork's versions |
 | `osu.Desktop/Program.cs` | Data folder: `osu-mapping` in Release, `osu-mapping-dev` in Debug |
+| `osu.Desktop/Windows/WindowsAssociationManager.cs` | Own program IDs and registry key; no `osu://` / `osump://` links |
 | `osu.Desktop/osu.Desktop.csproj` | Title, product and assembly title: osu!mapping unofficial |
 | `osu.Game/OsuGameBase.cs` | `GAME_NAME`: osu!mapping unofficial |
 | `osu.Game/osu.Game.csproj` | ONNX Runtime package for Beat This! |

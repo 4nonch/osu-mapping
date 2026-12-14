@@ -6,6 +6,12 @@ The client is called **osu!mapping unofficial** and keeps its data in its own `o
 (`~/.local/share/osu-mapping`, `%APPDATA%\osu-mapping`). Debug builds use `osu-mapping-dev`.
 It never uses the official client's `osu` folder.
 
+## Leaves the official client's Windows file and link handling alone
+
+On Windows the client adds itself only to **Open with** for `.osz`, `.olz`, `.osr` and `.osk` files, under its own registry keys.
+It doesn't handle `osu://` and `osump://` links, so links from the osu! website keep opening the official client.
+Installing or uninstalling it doesn't change the official client's registrations.
+
 ## Option to turn off the intro and exit animations
 
 **User Interface → Main Menu → Intro sequence → None** opens the game straight to the main menu, and quits right away on exit
