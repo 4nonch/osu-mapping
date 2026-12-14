@@ -19,6 +19,9 @@ namespace osu.Desktop.Updater
 {
     public partial class VelopackUpdateManager : UpdateManager
     {
+        // osu!mapping unofficial: one release stream, never Tachyon.
+        public override Game.Configuration.ReleaseStream? FixedReleaseStream => Game.Configuration.ReleaseStream.Lazer;
+
         [Resolved]
         private INotificationOverlay notificationOverlay { get; set; } = null!;
 

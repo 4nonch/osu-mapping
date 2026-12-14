@@ -12,5 +12,10 @@ namespace osu.Game
         /// Crash reports go to ppy's Sentry, which is only for official builds. The fork never sends them.
         /// </summary>
         public static bool SendCrashReports => false;
+
+        /// <summary>
+        /// The fork has one release stream, so the release stream setting is hidden.
+        /// </summary>
+        public static bool HasReleaseStreams => false;
     }
 }

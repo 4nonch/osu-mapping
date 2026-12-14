@@ -45,7 +45,8 @@ namespace osu.Game.Overlays.Settings.Sections.General
         {
             config.BindWith(OsuSetting.ReleaseStream, configReleaseStream);
 
-            bool isDesktop = RuntimeInfo.IsDesktop;
+            // osu!mapping unofficial: one release stream, so the dropdown is hidden everywhere.
+            bool isDesktop = RuntimeInfo.IsDesktop && MappingRelease.HasReleaseStreams;
 
             // For simplicity, hide the concept of release streams from mobile users.
             if (isDesktop)
