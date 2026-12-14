@@ -17,7 +17,9 @@ git switch master && git pull
 git switch -c upstream/<tag>
 git merge <tag> -m "Merge official release <tag>"
 ```
-Only stable tags (no `-` in the name).
+Only official releases: tags ending in `-lazer` (e.g. `2026.1117.0-lazer`). They are what players
+get: each has a GitHub release with downloads and a changelog page. Plain tags (`2026.1208.0`)
+are never released, and `-tachyon` tags are a test stream. Don't merge either.
 
 Conflicts: keep both sides, then `git add <file>` and `git merge --continue`.
 [CONFLICTS.md](CONFLICTS.md) says what the fork changed in each file.

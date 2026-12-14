@@ -4,7 +4,8 @@ An unofficial fork of [osu!lazer](https://github.com/ppy/osu) with extra editor 
 
 ## Build info
 
-- Base: upstream stable tag `2026.1208.0`, with the changes below on the `mapping` branch.
+- Base: official release `2026.1117.0-lazer` and later upstream commits up to `2026.1208.0`,
+  with the changes below on `master`.
 - Requires the .NET SDK 10.0.100 or newer (`dotnet --list-sdks`).
 
 ## Building
