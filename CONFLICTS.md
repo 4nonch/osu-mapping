@@ -19,7 +19,7 @@ Disable official code rather than deleting files.
 | `osu.Game/Configuration/OsuConfigManager.cs` | Settings: mania waveform, timeline hit object size and opacity, playback speed in timing mode |
 | `osu.Game/Input/Bindings/GlobalActionContainer.cs` | New editor actions (1000+) and their default keys |
 | `osu.Game/Utils/SentryLogger.cs` | Never starts Sentry (no crash reports to ppy) |
-| `osu.Game/Overlays/Settings/Sections/General/UpdateSettings.cs` | Release stream dropdown hidden |
+| `osu.Game/Overlays/Settings/Sections/General/UpdateSettings.cs` | Release stream dropdown hidden; "Check for updates" opens the update dialog |
 | `osu.Game/Localisation/EditorStrings.cs` | Strings for the new editor settings |
 | `osu.Game/Localisation/GlobalActionKeyBindingStrings.cs` | Names of the new editor actions |
 | `osu.Game/Screens/Edit/Editor.cs` | New menu entries and handling of the new actions |

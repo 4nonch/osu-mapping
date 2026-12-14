@@ -135,6 +135,8 @@ namespace osu.Game.Overlays.Settings.Sections.General
                         Icon = FontAwesome.Solid.CheckCircle,
                     });
                 }
+                else
+                    (updateManager as MappingUpdateManager)?.ShowUpdateDialog(); // osu!mapping unofficial: ask what to do.
             }
             catch
             {
