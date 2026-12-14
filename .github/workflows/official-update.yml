@@ -1,0 +1,118 @@
+# Looks for a new official release (tag ending in -lazer) and prepares merging it into master
+# (osu!mapping unofficial). Clean merge: pushes upstream/<tag>, opens a PR and runs the tests on it.
+# Conflicts, or changed workflow files: opens an issue instead. Never merges anything.
+# See UPDATING.md. Needs "Allow GitHub Actions to create and approve pull requests" in the
+# repository settings (Actions → General).
+name: Official update
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to merge, ending in -lazer (default: the newest)"
+        type: string
+        required: false
+        default: ""
+
+concurrency:
+  group: official-update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Prepare update
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push upstream/<tag>
+      pull-requests: write
+      issues: write
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+      branch: ${{ steps.find.outputs.branch }}
+      pr: ${{ steps.publish.outputs.pr }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Find the newest official release
+        id: find
+        env:
+          TAG: ${{ inputs.tag }}
+        run: .github/scripts/official-update.sh find "$TAG"
+
+      # One PR or issue per release: don't open another when one exists (open or closed).
+      - name: Look for an earlier PR or issue
+        id: earlier
+        if: steps.find.outputs.needed == 'true'
+        env:
+          TAG: ${{ steps.find.outputs.tag }}
+          BRANCH: ${{ steps.find.outputs.branch }}
+        run: |
+          prs=$(gh pr list --head "$BRANCH" --state all --json number --jq length)
+          issues=$(gh issue list --state all --search "\"Update to $TAG needs manual merge\" in:title" --json number --jq length)
+          if [ "$prs" != 0 ] || [ "$issues" != 0 ] || [ "${{ steps.find.outputs.branch_exists }}" = true ]; then
+            echo "Already handled: $prs PR(s), $issues issue(s), branch exists: ${{ steps.find.outputs.branch_exists }}"
+            echo "skip=true" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge the release
+        id: merge
+        if: steps.find.outputs.needed == 'true' && steps.earlier.outputs.skip != 'true'
+        env:
+          PUSH: "true"
+          OUT_DIR: ${{ runner.temp }}/official-update
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          .github/scripts/official-update.sh merge "${{ steps.find.outputs.tag }}"
+
+      - name: Open the PR or issue
+        id: publish
+        if: steps.merge.outputs.result != ''
+        env:
+          BRANCH: ${{ steps.find.outputs.branch }}
+          TITLE: ${{ steps.merge.outputs.title }}
+          BODY: ${{ steps.merge.outputs.body }}
+        run: |
+          if [ "${{ steps.merge.outputs.result }}" = clean ]; then
+            url=$(gh pr create --base master --head "$BRANCH" --title "$TITLE" --body-file "$BODY")
+            echo "pr=${url##*/}" >>"$GITHUB_OUTPUT"
+          else
+            gh issue create --title "$TITLE" --body-file "$BODY"
+          fi
+
+  # PRs and pushes made with GITHUB_TOKEN don't start tests.yml, so call it here.
+  tests:
+    name: Tests
+    needs: update
+    if: needs.update.outputs.pr != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tests.yml
+    with:
+      ref: ${{ needs.update.outputs.branch }}
+
+  report:
+    name: Report test result
+    needs: [update, tests]
+    if: always() && needs.update.outputs.pr != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Comment on the PR
+        run: |
+          gh pr comment "${{ needs.update.outputs.pr }}" -R "${{ github.repository }}" --body \
+            "Tests on \`${{ needs.update.outputs.branch }}\`: **${{ needs.tests.result }}**. Details: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
