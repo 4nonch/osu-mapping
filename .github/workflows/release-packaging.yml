@@ -5,6 +5,10 @@
 # Release tags are the version itself: <official tag>-mapping.<n>, e.g. 2026.1117.0-lazer-mapping.1.
 # The release stays a draft until it's published in the browser; it's never marked pre-release,
 # because the in-game updater skips pre-releases.
+#
+# Windows and Linux create the draft. macOS runners are often scarce, so the macOS packages don't hold it up:
+# they're attached to the same draft when their job gets a runner (release-packaging-retry.yml re-runs it).
+# Check that both macOS zips are there before publishing.
 name: Release packaging
 
 on:
@@ -37,12 +41,12 @@ jobs:
     name: Package (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     strategy:
-      fail-fast: true # a release has all packages or none
+      fail-fast: false
       matrix:
         include:
           - { name: Windows, os: windows-latest, rids: win-x64 }
           - { name: Linux, os: ubuntu-latest, rids: linux-x64 }
-          # Both Macs on one runner: macOS runners are often scarce (see release-packaging-retry.yml).
+          # Both Macs on one runner.
           - { name: macOS, os: macos-latest, rids: osx-arm64 osx-x64 }
     timeout-minutes: 60
     defaults:
@@ -85,6 +89,8 @@ jobs:
   release:
     name: Draft release
     needs: package
+    # Windows and Linux are enough to create the draft; macOS is attached by its own job below.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # create the release and upload its files
@@ -92,19 +98,48 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Download packages
+      - name: Download Windows and Linux packages
         uses: actions/download-artifact@v8
         with:
-          pattern: packages-*
+          pattern: packages-{Windows,Linux}
           path: packages
           merge-multiple: true
 
       - name: Create or update the draft release
         run: |
           ls -l packages
+          for file in install.exe osu-mapping.AppImage releases.win-x64.json releases.linux-x64.json; do
+            if [ ! -f "packages/$file" ]; then
+              echo "$file is missing: the Windows or Linux package failed. No release." >&2
+              exit 1
+            fi
+          done
           if gh release view "$TAG" > /dev/null 2>&1; then
             # A re-run: replace the files, leave the notes and the draft/published state alone.
             gh release upload "$TAG" packages/* --clobber
           else
             gh release create "$TAG" packages/* --draft --verify-tag --title "$TAG" --notes ""
           fi
+
+  release-macos:
+    name: Attach macOS packages
+    needs: [package, release]
+    # Runs (by default) only when every package job and the draft succeeded: after a failed macOS job,
+    # in the re-run that builds it.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload files to the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download macOS packages
+        uses: actions/download-artifact@v8
+        with:
+          name: packages-macOS
+          path: packages
+
+      - name: Attach them to the release
+        run: |
+          ls -l packages
+          gh release upload "$TAG" packages/* --clobber
