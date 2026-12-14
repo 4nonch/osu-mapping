@@ -11,11 +11,13 @@ Disable official code rather than deleting files.
 | `osu.Desktop/Program.cs` | Data folder: `osu-mapping` in Release, `osu-mapping-dev` in Debug |
 | `osu.Desktop/Windows/WindowsAssociationManager.cs` | Own program IDs and registry key; no `osu://` / `osump://` links |
 | `osu.Desktop/osu.Desktop.csproj` | Title, product and assembly title: osu!mapping unofficial |
+| `osu.Game/OsuGame.cs` | Errors don't claim to be reported |
 | `osu.Game/OsuGameBase.cs` | `GAME_NAME`: osu!mapping unofficial |
 | `osu.Game/osu.Game.csproj` | ONNX Runtime package for Beat This! |
 | `osu.Game/Configuration/IntroSequence.cs` | `None` intro option |
 | `osu.Game/Configuration/OsuConfigManager.cs` | Settings: mania waveform, timeline hit object size and opacity, playback speed in timing mode |
 | `osu.Game/Input/Bindings/GlobalActionContainer.cs` | New editor actions (1000+) and their default keys |
+| `osu.Game/Utils/SentryLogger.cs` | Never starts Sentry (no crash reports to ppy) |
 | `osu.Game/Localisation/EditorStrings.cs` | Strings for the new editor settings |
 | `osu.Game/Localisation/GlobalActionKeyBindingStrings.cs` | Names of the new editor actions |
 | `osu.Game/Screens/Edit/Editor.cs` | New menu entries and handling of the new actions |

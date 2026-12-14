@@ -54,6 +54,13 @@ namespace osu.Game.Utils
             if (DebugUtils.IsNUnitRunning)
                 return;
 
+            // osu!mapping unofficial: never send crash reports to ppy.
+            if (!MappingRelease.SendCrashReports)
+            {
+                Logger.Log("Crash reports are off: this isn't an official build.");
+                return;
+            }
+
             if (!game.IsDeployedBuild || !game.CreateEndpoints().WebsiteUrl.EndsWith(@".ppy.sh", StringComparison.Ordinal))
                 return;
 
