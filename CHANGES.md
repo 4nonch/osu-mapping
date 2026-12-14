@@ -12,6 +12,11 @@ On Windows the client adds itself only to **Open with** for `.osz`, `.olz`, `.os
 It doesn't handle `osu://` and `osump://` links, so links from the osu! website keep opening the official client.
 Installing or uninstalling it doesn't change the official client's registrations.
 
+## No crash reports, no release streams
+
+The client sends no crash reports to ppy and has no release stream setting.
+After an update, the notification opens this fork's release page instead of the official changelog.
+
 ## Option to turn off the intro and exit animations
 
 **User Interface → Main Menu → Intro sequence → None** opens the game straight to the main menu, and quits right away on exit
