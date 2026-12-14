@@ -12,6 +12,11 @@ On Windows the client adds itself only to **Open with** for `.osz`, `.olz`, `.os
 It doesn't handle `osu://` and `osump://` links, so links from the osu! website keep opening the official client.
 Installing or uninstalling it doesn't change the official client's registrations.
 
+## Release packages
+
+Each release has a Windows installer, a Linux AppImage and macOS apps (Apple Silicon and Intel).
+They install next to the official client, not over it.
+
 ## No crash reports, no release streams
 
 The client sends no crash reports to ppy and has no release stream setting.

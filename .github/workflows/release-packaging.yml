@@ -1,0 +1,107 @@
+# Builds the release packages of osu!mapping unofficial and attaches them to a draft GitHub release
+# (fork file; see MAPPING-WORKFLOW.md). Runs on a pushed release tag, by hand, or called by the
+# release workflow (a tag pushed with GITHUB_TOKEN doesn't trigger workflows by itself).
+#
+# Release tags are the version itself: <official tag>-mapping.<n>, e.g. 2026.1117.0-lazer-mapping.1.
+# The release stays a draft until it's published in the browser; it's never marked pre-release,
+# because the in-game updater skips pre-releases.
+name: Release packaging
+
+on:
+  push:
+    tags: ["*mapping.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to package, e.g. 2026.1117.0-lazer-mapping.1"
+        type: string
+        required: true
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+
+concurrency:
+  group: release-packaging-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  package:
+    name: Package (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true # a release has all four packages or none
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64 }
+          - { os: ubuntu-latest, rid: linux-x64 }
+          - { os: macos-latest, rid: osx-arm64 }
+          - { os: macos-latest, rid: osx-x64 }
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      - name: Install .NET 10.0.x
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install vpk
+        run: |
+          # The packaging tool's version must match the Velopack library the game uses.
+          version=$(sed -n 's/.*"Velopack" Version="\([^"]*\)".*/\1/p' osu.Desktop/osu.Desktop.csproj)
+          dotnet tool install -g vpk --version "$version"
+
+      - name: Install squashfs-tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y squashfs-tools
+
+      - name: Package
+        run: .github/scripts/package.sh "${{ matrix.rid }}" "$TAG" packages
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ matrix.rid }}
+          path: packages/
+          if-no-files-found: error
+
+  release:
+    name: Draft release
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload its files
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          pattern: packages-*
+          path: packages
+          merge-multiple: true
+
+      - name: Create or update the draft release
+        run: |
+          ls -l packages
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # A re-run: replace the files, leave the notes and the draft/published state alone.
+            gh release upload "$TAG" packages/* --clobber
+          else
+            gh release create "$TAG" packages/* --draft --verify-tag --title "$TAG" --notes ""
+          fi
