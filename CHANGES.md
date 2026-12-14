@@ -78,10 +78,13 @@ Doubtful lines and ranges to check by ear are listed in the notification.
 The model isn't included. Put [beat_this.onnx](https://huggingface.co/musetric/beat-this-onnx/resolve/main/beat_this.onnx) (190 MB) and [mel-filterbank.bin](https://huggingface.co/musetric/beat-this-onnx/resolve/main/mel-filterbank.bin) into the `beat-this` folder in the data folder:
 - Linux: `~/.local/share/osu-mapping/beat-this`
 - Windows: `%APPDATA%\osu-mapping\beat-this`
+- macOS: `~/Library/Application Support/osu-mapping/beat-this`
 
 Debug builds use `osu-mapping-dev` instead of `osu-mapping`.
 
 **Detect timing** creates the folder and offers to open it if the files are missing.
+
+Not available on Intel Macs: ONNX Runtime, which runs the model, has no build for them.
 
 ## Import a difficulty from another beatmap
 
