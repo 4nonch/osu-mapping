@@ -1,5 +1,11 @@
 # Changes from upstream
 
+## Own data folder
+
+The client keeps its data in its own `osu-mapping` folder
+(`~/.local/share/osu-mapping`, `%APPDATA%\osu-mapping`). Debug builds use `osu-mapping-dev`.
+It never uses the official client's `osu` folder.
+
 ## Option to turn off the intro and exit animations
 
 **User Interface → Main Menu → Intro sequence → None** opens the game straight to the main menu, and quits right away on exit
@@ -54,11 +60,13 @@ It's hidden while **Show speed changes** is on, since with speed changes applied
 **Detect timing** on the Timing tab finds the track's red lines with the [Beat This!](https://github.com/CPJKU/beat_this) model and replaces the timing points (one undo step).
 Doubtful lines and ranges to check by ear are listed in the notification.
 
-The model isn't included. Put [beat_this.onnx](https://huggingface.co/musetric/beat-this-onnx/resolve/main/beat_this.onnx) (190 MB) and [mel-filterbank.bin](https://huggingface.co/musetric/beat-this-onnx/resolve/main/mel-filterbank.bin) into the `beat-this` folder in osu!'s data folder:
-- Linux: `~/.local/share/osu-development/beat-this`
-- Windows: `%APPDATA%\osu-development\beat-this`
+The model isn't included. Put [beat_this.onnx](https://huggingface.co/musetric/beat-this-onnx/resolve/main/beat_this.onnx) (190 MB) and [mel-filterbank.bin](https://huggingface.co/musetric/beat-this-onnx/resolve/main/mel-filterbank.bin) into the `beat-this` folder in the data folder:
+- Linux: `~/.local/share/osu-mapping/beat-this`
+- Windows: `%APPDATA%\osu-mapping\beat-this`
 
-Release builds use `osu` instead of `osu-development`. **Detect timing** creates the folder and offers to open it if the files are missing.
+Debug builds use `osu-mapping-dev` instead of `osu-mapping`.
+
+**Detect timing** creates the folder and offers to open it if the files are missing.
 
 ## Import a difficulty from another beatmap
 
