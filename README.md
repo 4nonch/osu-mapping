@@ -1,6 +1,6 @@
-# osu!lazer mapping build
+# osu!mapping
 
-A personal fork of [ppy/osu](https://github.com/ppy/osu), built in Debug and used **for mapping purposes**.
+An unofficial fork of [osu!lazer](https://github.com/ppy/osu) with extra editor tools that make mapping easier.
 
 ## Build info
 
