@@ -24,7 +24,7 @@ namespace osu.Game
         public static bool HasReleaseStreams => false;
 
         /// <summary>
-        /// The GitHub release page of a version. Release tags are the version string, e.g. <c>2026.1117.0-mapping.1</c>.
+        /// The GitHub release page of a version. Release tags are the version string, e.g. <c>2026.1117.0-lazer-mapping.1</c>.
         /// </summary>
         public static string ReleasePageUrl(string version) => $@"{REPOSITORY_URL}/releases/tag/{version}";
     }
