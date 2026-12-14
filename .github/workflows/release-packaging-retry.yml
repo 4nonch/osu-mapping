@@ -1,0 +1,49 @@
+# Re-runs a failed "Release packaging" run when a job failed only because GitHub found no free runner
+# ("The job was not acquired by Runner …", common for macOS). Build errors are never retried.
+# At most 3 attempts in all, 10 minutes apart (fork file; see MAPPING-WORKFLOW.md).
+name: Release packaging retry
+
+on:
+  workflow_run:
+    # Only runs started by "Release packaging" itself. A run called from another workflow carries
+    # the caller's name: add that name here too.
+    workflows: ["Release packaging"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  retry:
+    name: Retry if no runner was found
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # re-run the failed jobs
+      checks: read # read the failed jobs' messages
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+    steps:
+      - name: Re-run if a job got no runner
+        run: |
+          failed=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .id')
+
+          no_runner=false
+          for job in $failed; do
+            if gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message' | grep -q 'was not acquired by Runner'; then
+              no_runner=true
+            fi
+          done
+
+          if [ "$no_runner" != true ]; then
+            echo "The run failed for another reason: not retrying."
+            exit 0
+          fi
+
+          echo "A job got no runner (attempt $ATTEMPT). Waiting 10 minutes, then re-running the failed jobs."
+          sleep 600
+          gh run rerun "$RUN_ID" --failed
