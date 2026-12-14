@@ -17,6 +17,10 @@ make check-update                # latest release vs. the one this build is base
 
 If the build fails on packages, run `dotnet restore` first.
 
+## Updating to a new official release
+
+New official releases are **merged** into `master`, never rebased. Steps: [UPDATING.md](UPDATING.md).
+
 ## Changes from upstream
 
 See [CHANGES.md](CHANGES.md).
