@@ -82,7 +82,7 @@ namespace osu.Game.Tests.Visual.Editing
             AddStep("focus offset text box", () =>
             {
                 var textBox = Editor.ChildrenOfType<TapTimingControl>().Single().ChildrenOfType<TextBox>().First();
-                InputManager.ChangeFocus(textBox);
+                ((IFocusManager)InputManager).ChangeFocus(textBox);
             });
             AddStep("press D", () => InputManager.Key(Key.D));
             AddAssert("point not moved", () => secondGroup.Time, () => Is.EqualTo(2000));

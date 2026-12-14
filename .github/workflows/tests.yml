@@ -1,0 +1,64 @@
+# The fork's own tests (osu!mapping unofficial). ppy's workflows are disabled in the GitHub UI;
+# see MAPPING-WORKFLOW.md. Based on the `test` job in ci.yml, without macOS, Android and iOS.
+name: Tests
+
+on:
+  push:
+    branches: [dev, master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Branch, tag or commit to test (default: the caller's ref)"
+        type: string
+        required: false
+        default: ""
+
+concurrency:
+  # Not github.workflow: in a workflow_call that is the caller's name, and sharing its group
+  # would cancel the caller.
+  group: tests-${{ github.event_name }}-${{ inputs.ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read # to fetch code (actions/checkout)
+
+jobs:
+  test:
+    name: Test (${{ matrix.os.prettyname }}, ${{ matrix.threadingMode }})
+    runs-on: ${{ matrix.os.fullname }}
+    env:
+      OSU_EXECUTION_MODE: ${{ matrix.threadingMode }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - { prettyname: Windows, fullname: windows-latest }
+          - { prettyname: Linux, fullname: ubuntu-latest }
+        threadingMode: ['SingleThread', 'MultiThreaded']
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install .NET 10.0.x
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Compile
+        run: dotnet build -c Debug -warnaserror osu.Desktop.slnf
+
+      - name: Test
+        run: dotnet test osu.Desktop.slnf --logger "trx;LogFileName=TestResults-${{ matrix.os.prettyname }}-${{ matrix.threadingMode }}.trx" -- NUnit.ConsoleOut=0
+
+      # Upload results even if the tests fail.
+      - name: Upload Test Results
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: osu-test-results-${{ matrix.os.prettyname }}-${{ matrix.threadingMode }}
+          path: ${{ github.workspace }}/**/TestResults/TestResults-${{ matrix.os.prettyname }}-${{ matrix.threadingMode }}.trx
