@@ -82,6 +82,7 @@ namespace osu.Game.Screens.Edit.Timing
                                     Anchor = Anchor.CentreLeft,
                                     Origin = Anchor.CentreLeft,
                                 },
+                                new DetectTimingButton(),
                             }
                         },
                         new FillFlowContainer
@@ -160,27 +161,8 @@ namespace osu.Game.Screens.Edit.Timing
 
         private void addNew()
         {
-            bool isFirstControlPoint = !Beatmap.ControlPointInfo.TimingPoints.Any();
-
-            var group = Beatmap.ControlPointInfo.GroupAt(clock.CurrentTime, true);
-
-            if (isFirstControlPoint)
-                group.Add(new TimingControlPoint());
-            else
-            {
-                // Try and create matching types from the currently selected control point.
-                var selected = selectedGroup.Value;
-
-                if (selected != null && !ReferenceEquals(selected, group))
-                {
-                    foreach (var controlPoint in selected.ControlPoints)
-                    {
-                        group.Add(controlPoint.DeepClone());
-                    }
-                }
-            }
-
-            selectedGroup.Value = group;
+            // Try and create matching types from the currently selected control point.
+            selectedGroup.Value = Beatmap.AddControlPointGroupAt(clock.CurrentTime, selectedGroup.Value);
         }
 
         private void onUndoRedo()

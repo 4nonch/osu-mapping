@@ -94,6 +94,7 @@ namespace osu.Game.Rulesets.Mania.UI
                             Name = "Column backgrounds",
                             RelativeSizeAxes = Axes.Both,
                         },
+                        CreateColumnBackgroundOverlay(),
                         new Container
                         {
                             Name = "Barlines mask",
@@ -158,6 +159,11 @@ namespace osu.Game.Rulesets.Mania.UI
 
             RegisterPool<BarLine, DrawableBarLine>(50, 200);
         }
+
+        /// <summary>
+        /// Creates a layer drawn above the column backgrounds and below bar lines and hit objects.
+        /// </summary>
+        protected virtual Drawable CreateColumnBackgroundOverlay() => Empty();
 
         [Pure]
         protected virtual Column CreateColumn(int index, bool isSpecial) => new Column(index, isSpecial);

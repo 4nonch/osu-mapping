@@ -8,17 +8,20 @@ using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Shapes;
 using osu.Framework.Graphics.Sprites;
+using osu.Framework.Graphics.UserInterface;
+using osu.Framework.Input.Bindings;
 using osu.Framework.Input.Events;
 using osu.Game.Beatmaps.ControlPoints;
 using osu.Game.Configuration;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Graphics.UserInterfaceV2;
+using osu.Game.Input.Bindings;
 using osu.Game.Overlays;
 using osuTK;
 
 namespace osu.Game.Screens.Edit.Timing
 {
-    public partial class TapTimingControl : CompositeDrawable
+    public partial class TapTimingControl : CompositeDrawable, IKeyBindingHandler<GlobalAction>
     {
         [Resolved]
         private EditorClock editorClock { get; set; } = null!;
@@ -259,6 +262,41 @@ namespace osu.Game.Screens.Edit.Timing
 
             if (!editorClock.IsRunning && wasAtStart)
                 editorClock.Seek(newOffset);
+        }
+
+        public bool OnPressed(KeyBindingPressEvent<GlobalAction> e)
+        {
+            switch (e.Action)
+            {
+                case GlobalAction.EditorMoveSelectedTimingPointEarlier:
+                    return moveSelectedGroupWithPlayhead(-1);
+
+                case GlobalAction.EditorMoveSelectedTimingPointLater:
+                    return moveSelectedGroupWithPlayhead(1);
+            }
+
+            return false;
+        }
+
+        public void OnReleased(KeyBindingReleaseEvent<GlobalAction> e)
+        {
+        }
+
+        /// <summary>
+        /// Moves the selected group by <paramref name="amount"/> ms, the same as the offset control's buttons,
+        /// but only while the playhead is stopped on it (as after selecting it in the list). The playhead follows it.
+        /// Does nothing while a text box has focus, so the keys can still be typed.
+        /// </summary>
+        private bool moveSelectedGroupWithPlayhead(double amount)
+        {
+            if (GetContainingInputManager()?.FocusedDrawable is TextBox)
+                return false;
+
+            if (selectedGroup.Value == null || editorClock.IsRunning || editorClock.CurrentTimeAccurate != selectedGroup.Value.Time)
+                return false;
+
+            offsetControl.Current.Value += amount;
+            return true;
         }
 
         private void setBpm(ValueChangedEvent<double> bpmChange)

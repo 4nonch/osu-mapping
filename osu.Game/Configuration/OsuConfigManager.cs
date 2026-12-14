@@ -236,6 +236,10 @@ namespace osu.Game.Configuration
 
             SetDefault(OsuSetting.EditorSubmissionNotifyOnDiscussionReplies, true);
             SetDefault(OsuSetting.EditorSubmissionLoadInBrowserAfterSubmission, true);
+            SetDefault(OsuSetting.EditorAllowPlaybackSpeedInTimingMode, false);
+            SetDefault(OsuSetting.EditorTimelineHitObjectSize, 1f, 0.5f, 1f, 0.25f);
+            SetDefault(OsuSetting.EditorTimelineHitObjectOpacity, 1f, 0.25f, 1f, 0.25f);
+            SetDefault(OsuSetting.EditorPlayfieldWaveformOpacity, 0f, 0f, 1f, 0.25f);
 
             SetDefault(OsuSetting.WasSupporter, false);
 
@@ -469,6 +473,10 @@ namespace osu.Game.Configuration
         EditorShowStoryboard,
         EditorSubmissionNotifyOnDiscussionReplies,
         EditorSubmissionLoadInBrowserAfterSubmission,
+        EditorAllowPlaybackSpeedInTimingMode,
+        EditorTimelineHitObjectSize,
+        EditorTimelineHitObjectOpacity,
+        EditorPlayfieldWaveformOpacity,
 
         /// <summary>
         /// Cached state of whether local user is a supporter.

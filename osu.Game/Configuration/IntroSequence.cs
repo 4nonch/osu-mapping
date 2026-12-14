@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System.ComponentModel;
 using osu.Framework.Localisation;
 using osu.Game.Localisation;
 
@@ -13,6 +14,10 @@ namespace osu.Game.Configuration
         Triangles,
 
         [LocalisableDescription(typeof(UserInterfaceStrings), nameof(UserInterfaceStrings.IntroRandom))]
-        Random
+        Random,
+
+        // After Random, so that Random never picks it.
+        [Description("None (no intro or exit animation)")]
+        None
     }
 }

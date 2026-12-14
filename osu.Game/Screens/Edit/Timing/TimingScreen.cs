@@ -1,7 +1,6 @@
 ﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
-using System;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
@@ -74,18 +73,7 @@ namespace osu.Game.Screens.Edit.Timing
             if (editorClock == null)
                 return;
 
-            double accurateTime = editorClock.CurrentTimeAccurate;
-
-            var activeTimingPoint = EditorBeatmap.ControlPointInfo.TimingPointAt(accurateTime);
-            var activeEffectPoint = EditorBeatmap.ControlPointInfo.EffectPointAt(accurateTime);
-
-            if (activeEffectPoint.Equals(EffectControlPoint.DEFAULT))
-                SelectedGroup.Value = EditorBeatmap.ControlPointInfo.GroupAt(activeTimingPoint.Time);
-            else
-            {
-                double latestActiveTime = Math.Max(activeTimingPoint.Time, activeEffectPoint.Time);
-                SelectedGroup.Value = EditorBeatmap.ControlPointInfo.GroupAt(latestActiveTime);
-            }
+            SelectedGroup.Value = EditorBeatmap.GetActiveControlPointGroupAt(editorClock.CurrentTimeAccurate);
         }
 
         protected override void ConfigureTimeline(TimelineArea timelineArea)

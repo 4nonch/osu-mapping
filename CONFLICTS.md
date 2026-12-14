@@ -1,0 +1,28 @@
+# Official files the fork changes
+Only these can conflict. Update this table in the same commit when you change or delete an
+official file. Check: `git diff --name-status <tag> master --diff-filter=MD`.
+Disable official code rather than deleting files.
+
+| File | What the fork changes |
+|---|---|
+| `README.md` | Replaced; kept automatically during merges |
+| `CONTRIBUTING.md` | Replaced; kept automatically during merges |
+| `.gitattributes` | `merge=ours` for `README.md` and `CONTRIBUTING.md`, so merges keep the fork's versions |
+| `osu.Game/osu.Game.csproj` | ONNX Runtime package for Beat This! |
+| `osu.Game/Configuration/IntroSequence.cs` | `None` intro option |
+| `osu.Game/Configuration/OsuConfigManager.cs` | Settings: mania waveform, timeline hit object size and opacity, playback speed in timing mode |
+| `osu.Game/Input/Bindings/GlobalActionContainer.cs` | New editor actions (1000+) and their default keys |
+| `osu.Game/Localisation/EditorStrings.cs` | Strings for the new editor settings |
+| `osu.Game/Localisation/GlobalActionKeyBindingStrings.cs` | Names of the new editor actions |
+| `osu.Game/Screens/Edit/Editor.cs` | New menu entries and handling of the new actions |
+| `osu.Game/Screens/Edit/EditorBeatmap.cs` | Helpers: add a control point group, find the active group, clone timing points |
+| `osu.Game/Screens/Edit/Components/PlaybackControl.cs` | Playback speed hotkeys; speed change in timing mode |
+| `osu.Game/Screens/Edit/Compose/Components/Timeline/Timeline.cs` | Adds the clone and focus handlers |
+| `osu.Game/Screens/Edit/Compose/Components/Timeline/TimelineHitObjectBlueprint.cs` | Hit object size and opacity |
+| `osu.Game/Screens/Edit/Timing/ControlPointList.cs` | "Detect timing" button; add uses `EditorBeatmap.AddControlPointGroupAt` |
+| `osu.Game/Screens/Edit/Timing/TapTimingControl.cs` | A / D moves the selected timing point by 1 ms |
+| `osu.Game/Screens/Edit/Timing/TimingScreen.cs` | Uses `EditorBeatmap.GetActiveControlPointGroupAt` |
+| `osu.Game/Screens/Loader.cs` | `IntroInstant` when the intro is `None` |
+| `osu.Game/Screens/Menu/IntroScreen.cs` | `SkipExitSequence`: quit without fade-out and voice |
+| `osu.Game.Rulesets.Mania/Edit/EditorStage.cs` | Puts the waveform in the new overlay layer |
+| `osu.Game.Rulesets.Mania/UI/Stage.cs` | New `CreateColumnBackgroundOverlay()` layer |

@@ -151,6 +151,8 @@ namespace osu.Game.Input.Bindings
             new KeyBinding(new[] { InputKey.Shift, InputKey.G }, GlobalAction.EditorCycleGridType),
             new KeyBinding(new[] { InputKey.F5 }, GlobalAction.EditorTestGameplay),
             new KeyBinding(new[] { InputKey.T }, GlobalAction.EditorTapForBPM),
+            new KeyBinding(new[] { InputKey.A }, GlobalAction.EditorMoveSelectedTimingPointEarlier),
+            new KeyBinding(new[] { InputKey.D }, GlobalAction.EditorMoveSelectedTimingPointLater),
             new KeyBinding(new[] { InputKey.Control, InputKey.H }, GlobalAction.EditorFlipHorizontally),
             new KeyBinding(new[] { InputKey.Control, InputKey.J }, GlobalAction.EditorFlipVertically),
             new KeyBinding(new[] { InputKey.Control, InputKey.Alt, InputKey.MouseWheelDown }, GlobalAction.EditorDecreaseDistanceSpacing),
@@ -186,6 +188,12 @@ namespace osu.Game.Input.Bindings
             new KeyBinding(new[] { InputKey.Control, InputKey.L }, GlobalAction.EditorDiscardUnsavedChanges),
             new KeyBinding(new[] { InputKey.Control, InputKey.Shift, InputKey.U }, GlobalAction.EditorSubmitBeatmap),
             new KeyBinding(new[] { InputKey.Control, InputKey.Shift, InputKey.O }, GlobalAction.EditorEditExternally),
+            new KeyBinding(new[] { InputKey.Shift, InputKey.T }, GlobalAction.EditorCloneTimingPointToCurrentTime),
+            new KeyBinding(new[] { InputKey.Shift, InputKey.Alt, InputKey.T }, GlobalAction.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine),
+            new KeyBinding(new[] { InputKey.Alt, InputKey.Number1 }, GlobalAction.EditorPlaybackSpeed25),
+            new KeyBinding(new[] { InputKey.Alt, InputKey.Number2 }, GlobalAction.EditorPlaybackSpeed50),
+            new KeyBinding(new[] { InputKey.Alt, InputKey.Number3 }, GlobalAction.EditorPlaybackSpeed75),
+            new KeyBinding(new[] { InputKey.Alt, InputKey.Tilde }, GlobalAction.EditorPlaybackSpeed100),
         };
 
         private static IEnumerable<KeyBinding> editorTestPlayKeyBindings => new[]
@@ -635,6 +643,31 @@ namespace osu.Game.Input.Bindings
 
         [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.TakeAndUploadScreenshot))]
         TakeAndUploadScreeshot,
+
+        // Explicit numbers so upstream additions to this enum don't shift them (key bindings are stored by number).
+        [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorCloneTimingPointToCurrentTime))]
+        EditorCloneTimingPointToCurrentTime = 1000,
+
+        [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine))]
+        EditorCloneTimingPointToCurrentTimeKeepingNextBarLine = 1001,
+
+        [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorMoveSelectedTimingPointEarlier))]
+        EditorMoveSelectedTimingPointEarlier = 1002,
+
+        [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorMoveSelectedTimingPointLater))]
+        EditorMoveSelectedTimingPointLater = 1003,
+
+        [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorPlaybackSpeed25))]
+        EditorPlaybackSpeed25 = 1004,
+
+        [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorPlaybackSpeed50))]
+        EditorPlaybackSpeed50 = 1005,
+
+        [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorPlaybackSpeed75))]
+        EditorPlaybackSpeed75 = 1006,
+
+        [LocalisableDescription(typeof(GlobalActionKeyBindingStrings), nameof(GlobalActionKeyBindingStrings.EditorPlaybackSpeed100))]
+        EditorPlaybackSpeed100 = 1007,
     }
 
     public enum GlobalActionCategory

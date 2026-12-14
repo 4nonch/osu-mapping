@@ -223,6 +223,7 @@ namespace osu.Game.Screens.Edit
         private Bindable<bool> editorTimelineShowBreaks;
         private Bindable<bool> editorTimelineShowTicks;
         private Bindable<bool> editorContractSidebars;
+        private Bindable<bool> editorAllowPlaybackSpeedInTimingMode;
 
         /// <summary>
         /// This controls the opacity of components like the timelines, sidebars, etc.
@@ -339,6 +340,7 @@ namespace osu.Game.Screens.Edit
             editorTimelineShowBreaks = config.GetBindable<bool>(OsuSetting.EditorTimelineShowBreaks);
             editorTimelineShowTicks = config.GetBindable<bool>(OsuSetting.EditorTimelineShowTicks);
             editorContractSidebars = config.GetBindable<bool>(OsuSetting.EditorContractSidebars);
+            editorAllowPlaybackSpeedInTimingMode = config.GetBindable<bool>(OsuSetting.EditorAllowPlaybackSpeedInTimingMode);
 
             // These two settings don't work together. Make them mutually exclusive to let the user know.
             editorAutoSeekOnPlacement.BindValueChanged(enabled =>
@@ -408,6 +410,10 @@ namespace osu.Game.Screens.Edit
                                                 Items =
                                                 [
                                                     new WaveformOpacityMenuItem(config.GetBindable<float>(OsuSetting.EditorWaveformOpacity)),
+                                                    new PercentageMenuItem(EditorStrings.TimelineHitObjectSize,
+                                                        config.GetBindable<float>(OsuSetting.EditorTimelineHitObjectSize), 0.5f, 0.75f, 1f),
+                                                    new PercentageMenuItem(EditorStrings.TimelineHitObjectOpacity,
+                                                        config.GetBindable<float>(OsuSetting.EditorTimelineHitObjectOpacity), 0.25f, 0.5f, 0.75f, 1f),
                                                     new ToggleMenuItem(EditorStrings.TimelineShowTimingChanges)
                                                     {
                                                         State = { BindTarget = editorTimelineShowTimingChanges }
@@ -422,6 +428,8 @@ namespace osu.Game.Screens.Edit
                                                     },
                                                 ]
                                             },
+                                            new PercentageMenuItem(EditorStrings.PlayfieldWaveformOpacity,
+                                                config.GetBindable<float>(OsuSetting.EditorPlayfieldWaveformOpacity), 0f, 0.25f, 0.5f, 0.75f, 1f),
                                             new OsuMenuItemSpacer(),
                                             new BackgroundDimMenuItem(editorBackgroundDim),
                                             new ToggleMenuItem(EditorStrings.ShowStoryboard)
@@ -452,12 +460,26 @@ namespace osu.Game.Screens.Edit
                                         Items = new MenuItem[]
                                         {
                                             new EditorMenuItem(EditorStrings.SetPreviewPointToCurrent, MenuItemType.Standard, SetPreviewPointToCurrentTime),
+                                            new EditorMenuItem(GlobalActionKeyBindingStrings.EditorCloneTimingPointToCurrentTime, MenuItemType.Standard, cloneTimingPointToCurrentTime)
+                                            {
+                                                Hotkey = new Hotkey(GlobalAction.EditorCloneTimingPointToCurrentTime),
+                                            },
+                                            new EditorMenuItem(GlobalActionKeyBindingStrings.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine, MenuItemType.Standard,
+                                                cloneTimingPointToCurrentTimeKeepingNextBarLine)
+                                            {
+                                                Hotkey = new Hotkey(GlobalAction.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine),
+                                            },
                                             new EditorMenuItem(EditorStrings.SnapAllNotesToCurrentSnapDivisor, MenuItemType.Destructive, confirmSnapAllHitObjectsToCurrentDivisor),
                                             new EditorMenuItem(LocalisableString.Interpolate($@"{EditorStrings.Synchronise}..."), MenuItemType.Destructive, confirmSyncTimingAttributes)
                                             {
                                                 Action = { Disabled = loadableBeatmap.BeatmapSetInfo.Beatmaps.Count < 2 }
                                             },
                                             bookmarkController.Menu,
+                                            new OsuMenuItemSpacer(),
+                                            new ToggleMenuItem(EditorStrings.AllowPlaybackSpeedInTimingMode)
+                                            {
+                                                State = { BindTarget = editorAllowPlaybackSpeedInTimingMode },
+                                            },
                                         }
                                     }
                                 }
@@ -813,6 +835,14 @@ namespace osu.Game.Screens.Edit
                     submitBeatmap();
                     return true;
 
+                case GlobalAction.EditorCloneTimingPointToCurrentTime:
+                    cloneTimingPointToCurrentTime();
+                    return true;
+
+                case GlobalAction.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine:
+                    cloneTimingPointToCurrentTimeKeepingNextBarLine();
+                    return true;
+
                 // Track traversal keys.
                 // Matching osu-stable implementations.
                 case GlobalAction.EditorSeekToStart:
@@ -1057,6 +1087,18 @@ namespace osu.Game.Screens.Edit
         {
             editorBeatmap.PreviewTime.Value = (int)clock.CurrentTime;
         }
+
+        /// <summary>
+        /// Same as the timing screen's "Clone to current time" button, cloning the control point group
+        /// that is active at the current time (the one the timing screen selects on entry).
+        /// </summary>
+        private void cloneTimingPointToCurrentTime() => editorBeatmap.CloneActiveControlPointGroupTo(clock.CurrentTimeAccurate);
+
+        /// <summary>
+        /// Like <see cref="cloneTimingPointToCurrentTime"/>, but also clones the timing point to the next bar line
+        /// (unless another timing point comes first), so the grid after it is kept.
+        /// </summary>
+        private void cloneTimingPointToCurrentTimeKeepingNextBarLine() => editorBeatmap.CloneActiveControlPointGroupToWithNextBarLine(clock.CurrentTimeAccurate);
 
         private void confirmSyncTimingAttributes()
         {
@@ -1344,6 +1386,7 @@ namespace osu.Game.Screens.Edit
         {
             yield return createDifficultyCreationMenu();
             yield return createDifficultySwitchMenu();
+            foreach (var item in createMappingFileMenuItems()) yield return item;
             yield return new OsuMenuItemSpacer();
             yield return new EditorMenuItem(EditorStrings.DeleteDifficulty, MenuItemType.Destructive, deleteDifficulty) { Action = { Disabled = Beatmap.Value.BeatmapSetInfo.Beatmaps.Count < 2 } };
             yield return new OsuMenuItemSpacer();
@@ -1517,7 +1560,7 @@ namespace osu.Game.Screens.Edit
                 // so that it will not show the save dialog on exit.
                 updateLastSavedHash();
 
-                beatmapManager.DeleteDifficultyImmediately(difficultyToDelete);
+                deleteDifficultyAndUnusedFiles(difficultyToDelete);
 
                 int deletedIndex = difficultiesBeforeDeletion.IndexOf(difficultyToDelete);
                 // of note, we're still working with the cloned version, so indices are all prior to deletion.

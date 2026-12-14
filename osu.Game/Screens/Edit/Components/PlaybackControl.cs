@@ -14,17 +14,20 @@ using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Cursor;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Graphics.UserInterface;
+using osu.Framework.Input.Bindings;
 using osu.Framework.Input.Events;
 using osu.Framework.Localisation;
+using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
+using osu.Game.Input.Bindings;
 using osu.Game.Localisation;
 using osu.Game.Overlays;
 
 namespace osu.Game.Screens.Edit.Components
 {
-    public partial class PlaybackControl : BottomBarContainer
+    public partial class PlaybackControl : BottomBarContainer, IKeyBindingHandler<GlobalAction>
     {
         private IconButton playButton = null!;
         private PlaybackSpeedControl playbackSpeedControl = null!;
@@ -34,10 +37,13 @@ namespace osu.Game.Screens.Edit.Components
 
         private readonly Bindable<EditorScreenMode> currentScreenMode = new Bindable<EditorScreenMode>();
         private readonly BindableNumber<double> tempoAdjustment = new BindableDouble(1);
+        private Bindable<bool> allowSpeedInTimingMode = null!;
 
         [BackgroundDependencyLoader]
-        private void load(OverlayColourProvider colourProvider, Editor? editor)
+        private void load(OverlayColourProvider colourProvider, OsuConfigManager config, Editor? editor)
         {
+            allowSpeedInTimingMode = config.GetBindable<bool>(OsuSetting.EditorAllowPlaybackSpeedInTimingMode);
+
             Background.Colour = colourProvider.Background4;
 
             Children = new Drawable[]
@@ -85,22 +91,26 @@ namespace osu.Game.Screens.Edit.Components
         {
             base.LoadComplete();
 
-            currentScreenMode.BindValueChanged(_ =>
+            currentScreenMode.BindValueChanged(_ => updateSpeedRestriction());
+            allowSpeedInTimingMode.BindValueChanged(_ => updateSpeedRestriction(), true);
+        }
+
+        private void updateSpeedRestriction()
+        {
+            if (currentScreenMode.Value == EditorScreenMode.Timing && !allowSpeedInTimingMode.Value)
             {
-                if (currentScreenMode.Value == EditorScreenMode.Timing)
-                {
-                    tempoAdjustment.Value = 1;
-                    tempoAdjustment.Disabled = true;
-                    playbackSpeedControl.FadeTo(0.5f, 400, Easing.OutQuint);
-                    playbackSpeedControl.TooltipText = "Speed adjustment is unavailable in timing mode. Timing at slower speeds is inaccurate due to resampling artifacts.";
-                }
-                else
-                {
-                    tempoAdjustment.Disabled = false;
-                    playbackSpeedControl.FadeTo(1, 400, Easing.OutQuint);
-                    playbackSpeedControl.TooltipText = default;
-                }
-            });
+                tempoAdjustment.Disabled = false;
+                tempoAdjustment.Value = 1;
+                tempoAdjustment.Disabled = true;
+                playbackSpeedControl.FadeTo(0.5f, 400, Easing.OutQuint);
+                playbackSpeedControl.TooltipText = "Speed adjustment is unavailable in timing mode. Timing at slower speeds is inaccurate due to resampling artifacts.";
+            }
+            else
+            {
+                tempoAdjustment.Disabled = false;
+                playbackSpeedControl.FadeTo(1, 400, Easing.OutQuint);
+                playbackSpeedControl.TooltipText = default;
+            }
         }
 
         protected override void Dispose(bool isDisposing)
@@ -109,6 +119,30 @@ namespace osu.Game.Screens.Edit.Components
                 editorClock.AudioAdjustments.RemoveAdjustment(AdjustableProperty.Tempo, tempoAdjustment);
 
             base.Dispose(isDisposing);
+        }
+
+        public bool OnPressed(KeyBindingPressEvent<GlobalAction> e)
+        {
+            double? speed = e.Action switch
+            {
+                GlobalAction.EditorPlaybackSpeed25 => 0.25,
+                GlobalAction.EditorPlaybackSpeed50 => 0.5,
+                GlobalAction.EditorPlaybackSpeed75 => 0.75,
+                GlobalAction.EditorPlaybackSpeed100 => 1,
+                _ => null,
+            };
+
+            if (speed == null || e.Repeat)
+                return speed != null;
+
+            if (!tempoAdjustment.Disabled)
+                tempoAdjustment.Value = speed.Value;
+
+            return true;
+        }
+
+        public void OnReleased(KeyBindingReleaseEvent<GlobalAction> e)
+        {
         }
 
         private void togglePause()

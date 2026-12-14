@@ -23,3 +23,6 @@ App.config text eol=crlf
 .gitattributes text eol=lf
 *.md text eol=lf
 .travis.yml text eol=lf
+# Keep the fork's README and CONTRIBUTING when merging official releases (needs: git config merge.ours.driver true)
+README.md merge=ours
+CONTRIBUTING.md merge=ours
