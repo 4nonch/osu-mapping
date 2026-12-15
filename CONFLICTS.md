@@ -9,12 +9,19 @@ Disable official code rather than deleting files.
 | `CONTRIBUTING.md` | Replaced; kept automatically during merges |
 | `.gitattributes` | `merge=ours` for `README.md` and `CONTRIBUTING.md`, so merges keep the fork's versions |
 | `osu.Desktop/Program.cs` | Data folder: `osu-mapping` in Release, `osu-mapping-dev` in Debug |
+| `osu.Desktop/Updater/VelopackUpdateManager.cs` | Fixed release stream: always Lazer, never Tachyon; fork's releases, no downgrades; offers updates through `MappingUpdateManager` instead of downloading them |
+| `osu.Desktop/Windows/WindowsAssociationManager.cs` | Own program IDs and registry key; no `osu://` / `osump://` links |
 | `osu.Desktop/osu.Desktop.csproj` | Title, product and assembly title: osu!mapping unofficial |
-| `osu.Game/OsuGameBase.cs` | `GAME_NAME`: osu!mapping unofficial |
+| `osu.Game/OsuGame.cs` | Update notification opens the fork's release page; errors don't claim to be reported |
+| `osu.Game/OsuGameBase.cs` | `GAME_NAME`: osu!mapping unofficial; two lines around the database opening apply a prepared sync with the official client (`OfficialSyncApplier`) |
 | `osu.Game/osu.Game.csproj` | ONNX Runtime package for Beat This! |
 | `osu.Game/Configuration/IntroSequence.cs` | `None` intro option |
 | `osu.Game/Configuration/OsuConfigManager.cs` | Settings: mania waveform, timeline hit object size and opacity, playback speed in timing mode |
 | `osu.Game/Input/Bindings/GlobalActionContainer.cs` | New editor actions (1000+) and their default keys |
+| `osu.Game/Utils/SentryLogger.cs` | Never starts Sentry (no crash reports to ppy) |
+| `osu.Game/Overlays/FirstRunSetupOverlay.cs` | One inserted call adds the first-run import from the official client (`AddOfficialImportStep`, in `FirstRunSetupOverlay_OfficialImport.cs`) |
+| `osu.Game/Overlays/Settings/Sections/MaintenanceSection.cs` | Adds the "Official osu!lazer client" subsection (sync button) |
+| `osu.Game/Overlays/Settings/Sections/General/UpdateSettings.cs` | Release stream dropdown hidden; "Check for updates" opens the update dialog |
 | `osu.Game/Localisation/EditorStrings.cs` | Strings for the new editor settings |
 | `osu.Game/Localisation/GlobalActionKeyBindingStrings.cs` | Names of the new editor actions |
 | `osu.Game/Screens/Edit/Editor.cs` | New menu entries and handling of the new actions |

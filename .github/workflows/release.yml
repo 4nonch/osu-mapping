@@ -1,0 +1,90 @@
+# The release button of osu!mapping unofficial (fork file; see MAPPING-WORKFLOW.md):
+# Actions → Release → Run workflow, on master. Computes the next version
+# (.github/scripts/release-version.sh), tags master with it, and runs "Release packaging", which
+# attaches every package to a draft GitHub release (never pre-release: the updater skips those).
+# The draft's notes are only the compare link to the previous release: paste the release notes
+# into the draft in the browser and publish it.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only show the next version; don't tag or release"
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Tag the release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the tag
+    outputs:
+      tag: ${{ steps.version.outputs.version }}
+      notes: ${{ steps.notes.outputs.notes }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check the branch
+        if: github.ref != 'refs/heads/master'
+        run: |
+          echo "Releases are built from master only (this run is on $GITHUB_REF_NAME). Choose master in \"Use workflow from\"." >&2
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Compute the version
+        id: version
+        run: .github/scripts/release-version.sh "$GITHUB_SHA"
+
+      - name: Write the compare link
+        id: notes
+        env:
+          TAG: ${{ steps.version.outputs.version }}
+        run: |
+          # The newest published release (drafts and pre-releases don't count): what users have now.
+          previous=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null || true)
+          if [ -n "$previous" ]; then
+            notes="**Full Changelog**: $GITHUB_SERVER_URL/$GH_REPO/compare/$previous...$TAG"
+          else
+            notes=""
+          fi
+          echo "notes=$notes" >>"$GITHUB_OUTPUT"
+          {
+            echo "Version: \`$TAG\`"
+            echo
+            echo "Previous release: \`${previous:-none}\`"
+          } >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Push the tag
+        if: ${{ !inputs.dry_run }}
+        env:
+          TAG: ${{ steps.version.outputs.version }}
+        run: |
+          # A tag pushed with GITHUB_TOKEN doesn't start "Release packaging" by itself: it's called below.
+          git tag "$TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
+
+  package:
+    name: Package
+    needs: tag
+    if: ${{ !inputs.dry_run }}
+    permissions:
+      contents: write # create the draft release and upload its files
+    uses: ./.github/workflows/release-packaging.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+      notes: ${{ needs.tag.outputs.notes }}

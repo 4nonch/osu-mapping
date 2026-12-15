@@ -69,6 +69,12 @@ namespace osu.Game.Screens.Edit.Timing
 
         private void confirmAndDetect()
         {
+            if (!BeatThisModel.IsSupported)
+            {
+                notifications?.Post(new SimpleErrorNotification { Text = "Detect timing isn't available on Intel Macs: ONNX Runtime, which runs the model, doesn't support them." });
+                return;
+            }
+
             var modelStorage = storage.GetStorageForDirectory(model_folder);
             string directory = modelStorage.GetFullPath(string.Empty);
             string? missing = BeatThisModel.FindMissingFile(directory);

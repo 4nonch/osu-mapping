@@ -1,0 +1,151 @@
+# Builds the release packages of osu!mapping unofficial and attaches them to a draft GitHub release
+# (fork file; see MAPPING-WORKFLOW.md). Runs on a pushed release tag, by hand, or called by the
+# release workflow, release.yml (a tag pushed with GITHUB_TOKEN doesn't trigger workflows by itself).
+#
+# Release tags are the version itself: <official tag>-mapping.<n>, e.g. 2026.1117.0-lazer-mapping.1.
+# The release stays a draft until it's published in the browser; it's never marked pre-release,
+# because the in-game updater skips pre-releases.
+#
+# Windows and Linux create the draft. macOS runners are often scarce, so the macOS packages don't hold it up:
+# they're attached to the same draft when their job gets a runner (release-packaging-retry.yml re-runs it).
+# Check that both macOS zips are there before publishing.
+name: Release packaging
+
+on:
+  push:
+    tags: ["*mapping.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to package, e.g. 2026.1117.0-lazer-mapping.1"
+        type: string
+        required: true
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      notes:
+        description: "Notes of a new draft release (default: none)"
+        type: string
+        required: false
+        default: ""
+
+concurrency:
+  group: release-packaging-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  package:
+    name: Package (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, rids: win-x64 }
+          - { name: Linux, os: ubuntu-latest, rids: linux-x64 }
+          # Both Macs on one runner.
+          - { name: macOS, os: macos-latest, rids: osx-arm64 osx-x64 }
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      - name: Install .NET 10.0.x
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install vpk
+        run: |
+          # The packaging tool's version must match the Velopack library the game uses.
+          version=$(sed -n 's/.*"Velopack" Version="\([^"]*\)".*/\1/p' osu.Desktop/osu.Desktop.csproj)
+          dotnet tool install -g vpk --version "$version"
+
+      - name: Install squashfs-tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y squashfs-tools
+
+      - name: Package
+        run: |
+          for rid in ${{ matrix.rids }}; do
+            .github/scripts/package.sh "$rid" "$TAG" packages
+          done
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ matrix.name }}
+          path: packages/
+          if-no-files-found: error
+
+  release:
+    name: Draft release
+    needs: package
+    # Windows and Linux are enough to create the draft; macOS is attached by its own job below.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload its files
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NOTES: ${{ inputs.notes }}
+    steps:
+      - name: Download Windows and Linux packages
+        uses: actions/download-artifact@v8
+        with:
+          pattern: packages-{Windows,Linux}
+          path: packages
+          merge-multiple: true
+
+      - name: Create or update the draft release
+        run: |
+          ls -l packages
+          for file in install.exe osu-mapping.AppImage releases.win-x64.json releases.linux-x64.json; do
+            if [ ! -f "packages/$file" ]; then
+              echo "$file is missing: the Windows or Linux package failed. No release." >&2
+              exit 1
+            fi
+          done
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # A re-run: replace the files, leave the notes and the draft/published state alone.
+            gh release upload "$TAG" packages/* --clobber
+          else
+            gh release create "$TAG" packages/* --draft --verify-tag --title "$TAG" --notes "$NOTES"
+          fi
+
+  release-macos:
+    name: Attach macOS packages
+    needs: [package, release]
+    # Runs (by default) only when every package job and the draft succeeded: after a failed macOS job,
+    # in the re-run that builds it.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload files to the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download macOS packages
+        uses: actions/download-artifact@v8
+        with:
+          name: packages-macOS
+          path: packages
+
+      - name: Attach them to the release
+        run: |
+          ls -l packages
+          gh release upload "$TAG" packages/* --clobber

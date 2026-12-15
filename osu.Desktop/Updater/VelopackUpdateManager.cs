@@ -13,12 +13,16 @@ using osu.Game.Overlays.Notifications;
 using osu.Game.Screens.Play;
 using Velopack;
 using Velopack.Sources;
-using UpdateManager = osu.Game.Updater.UpdateManager;
+// osu!mapping unofficial: MappingUpdateManager asks before downloading.
+using UpdateManager = osu.Game.Updater.MappingUpdateManager;
 
 namespace osu.Desktop.Updater
 {
     public partial class VelopackUpdateManager : UpdateManager
     {
+        // osu!mapping unofficial: one release stream, never Tachyon.
+        public override Game.Configuration.ReleaseStream? FixedReleaseStream => Game.Configuration.ReleaseStream.Lazer;
+
         [Resolved]
         private INotificationOverlay notificationOverlay { get; set; } = null!;
 
@@ -55,10 +59,11 @@ namespace osu.Desktop.Updater
 
             try
             {
-                IUpdateSource updateSource = new GithubSource(@"https://github.com/ppy/osu", null, ReleaseStream.Value == Game.Configuration.ReleaseStream.Tachyon);
+                // osu!mapping unofficial: the fork's releases. No downgrades: there is only one release stream.
+                IUpdateSource updateSource = new GithubSource(MappingRelease.REPOSITORY_URL, null, false);
                 Velopack.UpdateManager updateManager = new Velopack.UpdateManager(updateSource, new UpdateOptions
                 {
-                    AllowVersionDowngrade = true
+                    AllowVersionDowngrade = false
                 });
 
                 UpdateInfo? update = await updateManager.CheckForUpdatesAsync().ConfigureAwait(false);
@@ -78,9 +83,9 @@ namespace osu.Desktop.Updater
                     return false;
                 }
 
-                // Download update in the background while notifying awaiters of the update being available.
+                // osu!mapping unofficial: offer the update; download only after the user agrees.
                 log($"New update available: {update.TargetFullRelease.Version}");
-                downloadUpdate(updateManager, update, cancellationToken);
+                OfferUpdate(update.TargetFullRelease.Version.ToString(), () => downloadUpdate(updateManager, update, DownloadCancellationToken));
                 return true;
             }
             catch (Exception e)
@@ -93,7 +98,7 @@ namespace osu.Desktop.Updater
             }
         }
 
-        private void downloadUpdate(Velopack.UpdateManager updateManager, UpdateInfo update, CancellationToken cancellationToken) => Task.Run(async () =>
+        private Task downloadUpdate(Velopack.UpdateManager updateManager, UpdateInfo update, CancellationToken cancellationToken) => Task.Run(async () =>
         {
             log($"Beginning download of update {update.TargetFullRelease.Version}...");
 

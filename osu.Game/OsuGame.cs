@@ -1323,7 +1323,7 @@ namespace osu.Game
 
             // only show a notification if we've previously saved a version to the config file (ie. not the first run).
             if (IsDeployedBuild && !string.IsNullOrEmpty(lastVersion) && version != lastVersion)
-                Notifications.Post(new UpdateCompleteNotification(version));
+                Notifications.Post(new MappingUpdateCompleteNotification(version));
 
             // finally, update the version stored to the configuration.
             // this MUST happen after `applyConfigMigrations()` call, as it relies on comparing the previous version.
@@ -1489,7 +1489,7 @@ namespace osu.Game
             {
                 LocalisableString message;
 
-                if (entry.Exception != null && IsDeployedBuild)
+                if (entry.Exception != null && IsDeployedBuild && MappingRelease.SendCrashReports)
                     message = LocalisableString.Interpolate($"{entry.Message.Truncate(256)}\n\n{NotificationsStrings.ErrorAutomaticallyReported}");
                 else
                     message = entry.Message.Truncate(256);

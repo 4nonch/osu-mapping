@@ -26,6 +26,11 @@ namespace osu.Game.Audio.BeatDetection.Inference
         private readonly LogMelSpectrogram spectrogram;
         private readonly InferenceSession session;
 
+        /// <summary>
+        /// Whether ONNX Runtime ships a native library for this platform. It has none for macOS on Intel (x64) since version 1.24.
+        /// </summary>
+        public static bool IsSupported => !(RuntimeInformation.IsOSPlatform(OSPlatform.OSX) && RuntimeInformation.ProcessArchitecture == Architecture.X64);
+
         /// <returns>The first model file missing from <paramref name="directory"/>, or null if both are there.</returns>
         public static string? FindMissingFile(string directory) =>
             new[] { MODEL_FILENAME, FILTERBANK_FILENAME }.FirstOrDefault(f => !File.Exists(Path.Combine(directory, f)));
