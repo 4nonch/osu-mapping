@@ -24,8 +24,8 @@ After an update, the notification opens this fork's release page instead of the 
 
 ## Synchronize with the official osu!lazer client
 
-**Maintenance → Synchronize with Official osu!lazer client** replaces osu!mapping's library with the official client's, after a warning.
-Maps made or edited in osu!mapping are erased; the official client isn't changed.
+**Maintenance → Synchronize with Official osu!lazer client** replaces osu!mapping's library (and optionally its settings) with the official client's.
+Maps made or edited in osu!mapping are erased; the official client isn't changed. On the first start, the setup offers the same as an import.
 
 ## Updates only when you agree
 
