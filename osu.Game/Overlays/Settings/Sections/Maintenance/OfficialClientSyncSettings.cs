@@ -184,22 +184,47 @@ namespace osu.Game.Overlays.Settings.Sections.Maintenance
 
         private void restart()
         {
-            if (game.RestartAppWhenExited())
-            {
-                game.AttemptExit();
-                finish();
-                return;
-            }
+            // Queued now so the dialog can say whether the game comes back by itself; Cancel (or dismissing the dialog) undoes it.
+            bool restarts = sync.PrepareRestart(game);
 
-            pushDialog(new OfficialSyncRestartDialog(() =>
+            pushDialog(new OfficialSyncRestartDialog(restarts, () =>
             {
+                postPendingNotification(restarts);
                 game.AttemptExit();
                 finish();
             }, () =>
             {
-                sync.CancelPending();
+                cancelPendingSync();
                 finish();
             }));
+        }
+
+        /// <summary>
+        /// Posted before the exit: if the user stops it ("Just a little more..." in the main menu's exit dialog), this says that the sync
+        /// is still pending and offers to cancel it. If the game exits, the notification goes with it.
+        /// </summary>
+        private void postPendingNotification(bool restarts) => notifications?.Post(new SimpleNotification
+        {
+            Text = restarts
+                ? $"The sync with the official osu!lazer client is applied when {OsuGameBase.GAME_NAME} restarts. Click here to cancel it."
+                : $"The sync with the official osu!lazer client is applied the next time {OsuGameBase.GAME_NAME} starts. Click here to cancel it.",
+            Icon = FontAwesome.Solid.Sync,
+            Activated = () =>
+            {
+                cancelPendingSync();
+                notifications?.Post(new SimpleNotification
+                {
+                    Text = "The sync with the official osu!lazer client was cancelled. Nothing in this client has changed.",
+                    Icon = FontAwesome.Solid.Times,
+                });
+                return true;
+            },
+        });
+
+        private void cancelPendingSync()
+        {
+            game.CancelRestartOnExit();
+            sync.CancelPending();
         }
 
         private void showNotPossible(string reason)

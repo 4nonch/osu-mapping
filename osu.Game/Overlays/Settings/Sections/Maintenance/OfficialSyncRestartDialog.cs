@@ -8,21 +8,26 @@ using osu.Game.Overlays.Dialog;
 namespace osu.Game.Overlays.Settings.Sections.Maintenance
 {
     /// <summary>
-    /// osu!mapping unofficial: the sync is ready, but this build can't restart by itself (not an installed release).
+    /// osu!mapping unofficial: the sync is ready and is applied when the game starts again.
     /// </summary>
     public partial class OfficialSyncRestartDialog : PopupDialog
     {
-        public OfficialSyncRestartDialog(Action onExit, Action onCancel)
+        /// <param name="restarts">Whether the game starts again by itself. If not, the user is asked to start it again.</param>
+        /// <param name="onExit">Exits (and restarts, if <paramref name="restarts"/>).</param>
+        /// <param name="onCancel">Cancels the sync.</param>
+        public OfficialSyncRestartDialog(bool restarts, Action onExit, Action onCancel)
         {
             HeaderText = "The sync is ready";
-            BodyText = $"It's applied when {OsuGameBase.GAME_NAME} starts again. Exit now, then start it again yourself.";
-            Icon = FontAwesome.Solid.PowerOff;
+            BodyText = restarts
+                ? $"{OsuGameBase.GAME_NAME} restarts to apply it."
+                : $"It's applied when {OsuGameBase.GAME_NAME} starts again. Exit now, then start it again yourself.";
+            Icon = restarts ? FontAwesome.Solid.Redo : FontAwesome.Solid.PowerOff;
 
             Buttons = new PopupDialogButton[]
             {
                 new PopupDialogOkButton
                 {
-                    Text = "Exit now",
+                    Text = restarts ? "Restart now" : "Exit now",
                     Action = onExit,
                 },
                 new PopupDialogCancelButton

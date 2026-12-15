@@ -30,6 +30,9 @@ namespace osu.Game.Overlays.Settings.Sections.Maintenance
         /// Removes a prepared sync that hasn't been applied yet.
         /// </summary>
         void CancelPending();
+
+        /// <inheritdoc cref="OfficialSyncApplier.PrepareRestart"/>
+        bool PrepareRestart(OsuGameBase game);
     }
 
     /// <param name="NotPossibleReason">Why there can't be a sync, or <c>null</c> if there can.</param>
@@ -102,6 +105,8 @@ namespace osu.Game.Overlays.Settings.Sections.Maintenance
             => new OfficialSyncLinker(forkDataPath).Link(allowCopy, progress, cancellationToken);
 
         public void CancelPending() => OfficialSyncApplier.CancelPending(storage);
+
+        public bool PrepareRestart(OsuGameBase game) => OfficialSyncApplier.PrepareRestart(game);
 
         public static string FormatSize(long bytes) => bytes.Bytes().Humanize(@"0.#");
     }

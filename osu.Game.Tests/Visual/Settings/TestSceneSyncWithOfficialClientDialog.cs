@@ -100,13 +100,25 @@ namespace osu.Game.Tests.Visual.Settings
             AddUntilStep("warning shown", () => dialogOverlay.CurrentDialog is SyncWithOfficialClientDialog);
             AddStep("confirm", () => dialogOverlay.CurrentDialog!.PerformAction<PopupDialogDangerousButton>());
 
-            // The test game can't restart by itself, so it asks to exit instead.
             AddUntilStep("restart dialog shown", () => dialogOverlay.CurrentDialog is OfficialSyncRestartDialog);
+            AddAssert("offers to restart", () => dialogOverlay.CurrentDialog!.Buttons.First().Text.ToString(), () => Is.EqualTo("Restart now"));
             AddAssert("prepared and linked once", () => (sync.PrepareCount, sync.LinkCount), () => Is.EqualTo((1, 1)));
             AddAssert("links, doesn't copy", () => sync.LastAllowCopy, () => Is.False);
 
             AddStep("cancel the sync", () => dialogOverlay.CurrentDialog!.PerformAction<PopupDialogCancelButton>());
             AddAssert("prepared sync removed", () => sync.CancelPendingCount, () => Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TestAsksToStartAgainWhenRestartIsNotPossible()
+        {
+            AddStep("no restart possible", () => sync.CanRestart = false);
+            clickSyncButton();
+            AddUntilStep("warning shown", () => dialogOverlay.CurrentDialog is SyncWithOfficialClientDialog);
+            AddStep("confirm", () => dialogOverlay.CurrentDialog!.PerformAction<PopupDialogDangerousButton>());
+            AddUntilStep("restart dialog shown", () => dialogOverlay.CurrentDialog is OfficialSyncRestartDialog);
+            AddAssert("offers to exit", () => dialogOverlay.CurrentDialog!.Buttons.First().Text.ToString(), () => Is.EqualTo("Exit now"));
+            AddStep("cancel the sync", () => dialogOverlay.CurrentDialog!.PerformAction<PopupDialogCancelButton>());
         }
 
         [Test]
@@ -196,6 +208,7 @@ namespace osu.Game.Tests.Visual.Settings
         {
             public OfficialSyncCheckResult CheckResult { get; set; } = new OfficialSyncCheckResult(null);
             public OfficialSyncPreparationStatus PrepareStatus { get; set; }
+            public bool CanRestart { get; set; }
 
             public int PrepareCount;
             public int LinkCount;
@@ -206,6 +219,7 @@ namespace osu.Game.Tests.Visual.Settings
             {
                 CheckResult = new OfficialSyncCheckResult(null);
                 PrepareStatus = OfficialSyncPreparationStatus.Ready;
+                CanRestart = true;
                 PrepareCount = LinkCount = CancelPendingCount = 0;
                 LastAllowCopy = null;
             }
@@ -227,6 +241,11 @@ namespace osu.Game.Tests.Visual.Settings
             }
 
             public void CancelPending() => Interlocked.Increment(ref CancelPendingCount);
+
+            /// <summary>
+            /// Never queues a real restart: that would start the test host again when it exits.
+            /// </summary>
+            public bool PrepareRestart(OsuGameBase game) => CanRestart;
         }
     }
 }
