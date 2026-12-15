@@ -56,7 +56,8 @@ jobs:
           TAG: ${{ steps.version.outputs.version }}
         run: |
           # The newest published release (drafts and pre-releases don't count): what users have now.
-          previous=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null || true)
+          # 404 = no published release yet. gh prints the error body on stdout, so drop the output on failure.
+          previous=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null) || previous=""
           if [ -n "$previous" ]; then
             notes="**Full Changelog**: $GITHUB_SERVER_URL/$GH_REPO/compare/$previous...$TAG"
           else
