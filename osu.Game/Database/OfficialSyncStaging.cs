@@ -52,6 +52,12 @@ namespace osu.Game.Database
         /// </summary>
         public bool IsComplete => File.Exists(ManifestPath) && File.Exists(DatabasePath) && File.Exists(KeyBindingsPath);
 
+        /// <summary>
+        /// Whether a complete staging folder's database was already moved into place (<see cref="OfficialSyncApplier"/>),
+        /// but the sync wasn't finished. A preparation writes the database before the manifest, so it never leaves this state.
+        /// </summary>
+        public bool IsSwapped => File.Exists(ManifestPath) && File.Exists(KeyBindingsPath) && !File.Exists(DatabasePath);
+
         public void Delete()
         {
             if (Directory.Exists(Path))
