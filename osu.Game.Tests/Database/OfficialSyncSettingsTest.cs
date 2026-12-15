@@ -66,6 +66,9 @@ namespace osu.Game.Tests.Database
         private string userStorage = null!;
         private string officialPath = null!;
 
+        // This client's data folder. Not the test host's storage, where the framework writes its own framework.ini.
+        private Storage storage = null!;
+
         [SetUp]
         public void SetUp()
         {
@@ -74,6 +77,9 @@ namespace osu.Game.Tests.Database
             officialPath = Path.Combine(userStorage, OfficialClientLocator.OFFICIAL_FOLDER_NAME);
 
             Directory.CreateDirectory(officialPath);
+
+            Directory.CreateDirectory(Path.Combine(root, "fork"));
+            storage = new NativeStorage(Path.Combine(root, "fork"));
         }
 
         [TearDown]
@@ -151,7 +157,7 @@ namespace osu.Game.Tests.Database
         }
 
         [Test]
-        public void TestPrepareStagesSettings() => RunTestWithRealm((realm, storage) =>
+        public void TestPrepareStagesSettings() => RunTestWithRealm((realm, _) =>
         {
             createOfficialLibrary();
             writeOfficialSettings();
@@ -173,7 +179,7 @@ namespace osu.Game.Tests.Database
         });
 
         [Test]
-        public void TestPrepareStagesOnlyExistingSettings() => RunTestWithRealm((realm, storage) =>
+        public void TestPrepareStagesOnlyExistingSettings() => RunTestWithRealm((realm, _) =>
         {
             createOfficialLibrary();
             File.WriteAllText(Path.Combine(officialPath, OfficialSyncSettings.GAME_CONFIG_FILENAME), official_game_config);
@@ -184,7 +190,7 @@ namespace osu.Game.Tests.Database
         });
 
         [Test]
-        public void TestUntickedCopiesNothing() => RunTestWithRealm((realm, storage) =>
+        public void TestUntickedCopiesNothing() => RunTestWithRealm((realm, _) =>
         {
             createOfficialLibrary();
             writeOfficialSettings();
@@ -206,7 +212,7 @@ namespace osu.Game.Tests.Database
         });
 
         [Test]
-        public void TestSettingsAppliedAtStartup() => RunTestWithRealm((realm, storage) =>
+        public void TestSettingsAppliedAtStartup() => RunTestWithRealm((realm, _) =>
         {
             createOfficialLibrary();
             writeOfficialSettings();
@@ -231,7 +237,7 @@ namespace osu.Game.Tests.Database
         });
 
         [Test]
-        public void TestWritesTheRunningBuildsGameConfig() => RunTestWithRealm((realm, storage) =>
+        public void TestWritesTheRunningBuildsGameConfig() => RunTestWithRealm((realm, _) =>
         {
             createOfficialLibrary();
             writeOfficialSettings();
@@ -250,7 +256,7 @@ namespace osu.Game.Tests.Database
         });
 
         [Test]
-        public void TestIncompleteStagingAppliesNothing() => RunTestWithRealm((realm, storage) =>
+        public void TestIncompleteStagingAppliesNothing() => RunTestWithRealm((realm, _) =>
         {
             createOfficialLibrary();
             writeOfficialSettings();
@@ -268,7 +274,7 @@ namespace osu.Game.Tests.Database
         });
 
         [Test]
-        public void TestNoManifestAppliesNothing() => RunTestWithRealm((realm, storage) =>
+        public void TestNoManifestAppliesNothing() => RunTestWithRealm((realm, _) =>
         {
             createOfficialLibrary();
             writeOfficialSettings();
@@ -287,7 +293,7 @@ namespace osu.Game.Tests.Database
         });
 
         [Test]
-        public void TestInterruptedStartDoesNotApplyTwice() => RunTestWithRealm((realm, storage) =>
+        public void TestInterruptedStartDoesNotApplyTwice() => RunTestWithRealm((realm, _) =>
         {
             createOfficialLibrary();
             writeOfficialSettings();
@@ -317,7 +323,7 @@ namespace osu.Game.Tests.Database
         });
 
         [Test]
-        public void TestAppliedAfterSwapIfNotYet() => RunTestWithRealm((realm, storage) =>
+        public void TestAppliedAfterSwapIfNotYet() => RunTestWithRealm((realm, _) =>
         {
             createOfficialLibrary();
             writeOfficialSettings();
@@ -346,7 +352,7 @@ namespace osu.Game.Tests.Database
                 sync?.Finish(realm);
         }
 
-        private OfficialSyncPreparationResult prepare(RealmAccess realm, OsuStorage storage, bool includeSettings, bool link = true)
+        private OfficialSyncPreparationResult prepare(RealmAccess realm, Storage storage, bool includeSettings, bool link = true)
         {
             string forkPath = storage.GetFullPath(".");
             var result = new OfficialSyncPreparer(new OfficialClientLocator(new[] { userStorage }, forkPath), realm, forkPath).Prepare(includeSettings);
@@ -411,19 +417,12 @@ namespace osu.Game.Tests.Database
                     File.WriteAllText(path, hash);
                 }
             }
-
-            foreach (string entry in Directory.EnumerateFileSystemEntries(officialPath).Where(e => Path.GetFileName(e).StartsWith("client.realm.", StringComparison.Ordinal)))
-            {
-                if (Directory.Exists(entry))
-                    Directory.Delete(entry, true);
-                else
-                    File.Delete(entry);
-            }
         }
 
+        // Folders by path only: on Windows, their listed times can change right after their files are written.
         private static List<string> snapshot(string folder) =>
             new DirectoryInfo(folder).EnumerateFileSystemInfos("*", SearchOption.AllDirectories)
-                                     .Select(i => $"{i.FullName} {(i as FileInfo)?.Length} {i.LastWriteTimeUtc.Ticks}")
+                                     .Select(i => i is FileInfo f ? $"{f.FullName} {f.Length} {f.LastWriteTimeUtc.Ticks}" : i.FullName)
                                      .ToList();
 
         private record RealmFileHash(string Hash) : IFileInfo;

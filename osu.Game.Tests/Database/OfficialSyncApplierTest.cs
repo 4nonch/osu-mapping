@@ -235,8 +235,8 @@ namespace osu.Game.Tests.Database
             realm.Dispose();
 
             string dataPath = storage.GetFullPath(".");
-            string[] replaced = { "client_52.realm", "client_53.realm.lock", "client_newer_version.realm" };
-            string[] kept = { "client_1734000000_corrupt.realm", "online.db", "game.ini" };
+            string[] replaced = { "client_52.realm", "client_newer_version.realm" };
+            string[] kept = { "client_53.realm.lock", "client_1734000000_corrupt.realm", "online.db", "game.ini" };
 
             foreach (string name in replaced.Concat(kept))
                 File.WriteAllText(Path.Combine(dataPath, name), string.Empty);
@@ -323,15 +323,6 @@ namespace osu.Game.Tests.Database
                     storeFile(Path.Combine(officialPath, "files"), hash);
             }
 
-            // Only the database and files, like a closed official client.
-            foreach (string entry in Directory.EnumerateFileSystemEntries(officialPath).Where(e => Path.GetFileName(e).StartsWith("client.realm.", StringComparison.Ordinal)))
-            {
-                if (Directory.Exists(entry))
-                    Directory.Delete(entry, true);
-                else
-                    File.Delete(entry);
-            }
-
             return ids;
         }
 
@@ -375,33 +366,22 @@ namespace osu.Game.Tests.Database
 
         private static List<string> hashesOf(string databasePath)
         {
-            var staged = new NativeStorage(Path.GetDirectoryName(databasePath)!);
             var config = new Realms.RealmConfiguration(databasePath) { IsDynamic = true, IsReadOnly = true };
 
-            var hashes = OfficialClientLocator.RunWithoutSynchronizationContext(() =>
+            return OfficialClientLocator.RunWithoutSynchronizationContext(() =>
             {
                 using (var r = Realms.Realm.GetInstance(config))
                     return r.DynamicApi.All("File").AsEnumerable().Select(f => f.DynamicApi.Get<string>("Hash")).ToList();
             });
-
-            // Opening the copy left realm's lock and management files in the staging folder; they'd make it look different.
-            foreach (string entry in Directory.EnumerateFileSystemEntries(staged.GetFullPath(".")).Where(e => e != databasePath && Path.GetFileName(e).StartsWith("client.realm", StringComparison.Ordinal)))
-            {
-                if (Directory.Exists(entry))
-                    Directory.Delete(entry, true);
-                else
-                    File.Delete(entry);
-            }
-
-            return hashes;
         }
 
         private static void assertNoStaging(Storage storage)
             => Assert.That(Directory.Exists(Path.Combine(storage.GetFullPath("."), OfficialSyncStaging.FOLDER_NAME)), Is.False, "staging folder left behind");
 
+        // Folders by path only: on Windows, their listed times can change right after their files are written.
         private static List<string> snapshot(string folder) =>
             new DirectoryInfo(folder).EnumerateFileSystemInfos("*", SearchOption.AllDirectories)
-                                     .Select(i => $"{i.FullName} {(i as FileInfo)?.Length} {i.LastWriteTimeUtc.Ticks}")
+                                     .Select(i => i is FileInfo f ? $"{f.FullName} {f.Length} {f.LastWriteTimeUtc.Ticks}" : i.FullName)
                                      .ToList();
 
         private record RealmFileHash(string Hash) : IFileInfo;
