@@ -6,8 +6,11 @@
 #
 # Scheme: <official tag>-mapping.<n>, e.g. 2026.1117.0-lazer-mapping.1. <n> starts at 1 for each
 # official release. The official tag is the newest -lazer tag in <commit>, but only if <commit> has
-# no official commits past it. Otherwise (master based on a plain tag such as 2026.1208.0) only the
-# very first release may be built, as <plain tag>-base-mapping.1.
+# no official commits past it that are still in its code.
+#
+# Official commits past it can stay in the history after their changes were taken out again: a commit
+# with the trailer "Official-release: <-lazer tag>" (see UPDATING.md) says its tree is that release
+# plus the fork's changes, so the official tags it contains don't count, unless that release has them.
 #
 # Env:
 #   NO_FETCH  "true": use the local tags as they are (default: fetch tags from upstream and origin)
@@ -41,28 +44,30 @@ if [ -n "$released" ]; then
 To build that release's packages again, run \"Release packaging\" by hand with that tag."
 fi
 
-lazer=$(git describe --tags --abbrev=0 --match '*-lazer' "$commit" 2>/dev/null || true)
+# Newest by version, not the nearest (git describe): after a hotfix tag the next release needn't contain it.
+lazer=$(git tag --merged "$commit" -l '*-lazer' --sort=-v:refname | sed -n 1p)
+[ -n "$lazer" ] || fail "$COMMIT contains no official release (-lazer tag)."
 
 # Official tags in the commit that the -lazer release doesn't have: master is past that release.
-if [ -n "$lazer" ]; then
-    past=$(git tag --merged "$commit" --no-merged "$lazer" | grep -v -- '-mapping\.' || true)
-else
-    past=$(git tag --merged "$commit" | grep -v -- '-mapping\.' || true)
+past=$(git tag --merged "$commit" --no-merged "$lazer" | grep -v -- '-mapping\.' || true)
+
+# The newest "Official-release:" commit took the changes of the tags it contains out again.
+moved=$(git log -1 -E --grep='^Official-release: [^ ]+-lazer$' \
+    --format='%H %(trailers:key=Official-release,valueonly,separator=%x20)' "$commit")
+if [ -n "$past" ] && [ -n "$moved" ]; then
+    set -- $moved
+    git merge-base --is-ancestor "refs/tags/$2" "$commit" ||
+        fail "Commit $1 names $2 in its Official-release trailer, but $COMMIT doesn't contain that tag."
+    past=$(echo "$past" | while read -r tag; do
+        git merge-base --is-ancestor "refs/tags/$tag" "$1" || echo "$tag"
+    done)
 fi
 
-if [ -z "$past" ]; then
-    base=$lazer
-else
-    official=$(git describe --tags --abbrev=0 --exclude '*-mapping.*' --exclude '*-tachyon' "$commit")
-    case $official in
-        *-lazer) fail "$COMMIT has official commits past $lazer that no official release has (tags: $(echo $past)). Merge the next -lazer release first." ;;
-    esac
-    if [ -n "$(git tag -l '*-mapping.*')" ]; then
-        fail "$COMMIT is based on $official, not on an official release (newest: ${lazer:-none}).
-Only the first release may be built from it. Merge the next -lazer release first (UPDATING.md)."
-    fi
-    base=$official-base
+if [ -n "$past" ]; then
+    fail "$COMMIT has official commits past $lazer that no official release has (tags: $(echo $past)).
+Merge the next -lazer release first (UPDATING.md)."
 fi
+base=$lazer
 
 base_re=$(printf '%s' "$base" | sed 's/[.]/\\./g')
 last=$(git tag -l "$base-mapping.*" | sed -n "s/^$base_re-mapping\.\([0-9][0-9]*\)$/\1/p" | sort -n | tail -1)
