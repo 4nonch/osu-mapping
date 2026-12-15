@@ -22,6 +22,11 @@ They install next to the official client, not over it.
 The client sends no crash reports to ppy and has no release stream setting.
 After an update, the notification opens this fork's release page instead of the official changelog.
 
+## Synchronize with the official osu!lazer client
+
+**Maintenance → Synchronize with Official osu!lazer client** replaces osu!mapping's library with the official client's, after a warning.
+Maps made or edited in osu!mapping are erased; the official client isn't changed.
+
 ## Updates only when you agree
 
 The client checks this fork's GitHub releases for updates and asks before downloading one.
