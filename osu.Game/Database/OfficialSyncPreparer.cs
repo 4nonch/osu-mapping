@@ -16,6 +16,7 @@ namespace osu.Game.Database
     /// <summary>
     /// Prepares a sync with the official client while this client runs: copies the official database into the
     /// staging folder (<see cref="OfficialSyncStaging"/>), checks the copy, and saves this client's own key bindings.
+    /// If asked to, also copies the official settings files (<see cref="OfficialSyncSettings"/>).
     /// Nothing in this client's library changes; the swap happens at the next start.
     /// Nothing in the official folder is written, moved or opened in place.
     /// Reads the whole database copy: run it off the update thread.
@@ -47,14 +48,21 @@ namespace osu.Game.Database
         /// linked (<see cref="OfficialSyncLinker"/>); on any other result, cancellation or error,
         /// no staging folder is left (an earlier one is replaced or removed).
         /// Can be called again after <see cref="OfficialSyncPreparationStatus.CopyCheckFailed"/> (Retry).
+        /// The library only: this client's settings stay.
         /// </summary>
-        public OfficialSyncPreparationResult Prepare(CancellationToken cancellationToken = default)
+        public OfficialSyncPreparationResult Prepare(CancellationToken cancellationToken = default) => Prepare(false, cancellationToken);
+
+        /// <inheritdoc cref="Prepare(CancellationToken)"/>
+        /// <param name="includeSettings">osu!mapping unofficial: also copy the official settings files, to replace this client's
+        /// (<see cref="OfficialSyncSettings"/>).</param>
+        /// <param name="cancellationToken">Cancels the preparation; nothing is left behind.</param>
+        public OfficialSyncPreparationResult Prepare(bool includeSettings, CancellationToken cancellationToken = default)
         {
             bool succeeded = false;
 
             try
             {
-                var result = prepare(cancellationToken);
+                var result = prepare(includeSettings, cancellationToken);
                 succeeded = result.Status == OfficialSyncPreparationStatus.Ready;
 
                 Logger.Log($"Official sync preparation: {result.Status}{(result.Error != null ? $" ({result.Error})" : string.Empty)}", LoggingTarget.Database);
@@ -67,7 +75,7 @@ namespace osu.Game.Database
             }
         }
 
-        private OfficialSyncPreparationResult prepare(CancellationToken cancellationToken)
+        private OfficialSyncPreparationResult prepare(bool includeSettings, CancellationToken cancellationToken)
         {
             deleteStaging();
 
@@ -152,11 +160,28 @@ namespace osu.Game.Database
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            // 5. The manifest, last: it marks the staging folder complete.
-            Staging.SaveManifest(new OfficialSyncManifest(install.DataPath, officialVersion, referencedHashes.Count, DateTimeOffset.Now));
+            // 5. The official settings, if asked for (copies; the originals are only read).
+            List<string>? settingsFiles = null;
+
+            if (includeSettings)
+            {
+                try
+                {
+                    settingsFiles = OfficialSyncSettings.Stage(install, Staging, cancellationToken);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    return checkFailed(install, $"The official settings couldn't be copied: {e.Message}", officialVersion);
+                }
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // 6. The manifest, last: it marks the staging folder complete.
+            Staging.SaveManifest(new OfficialSyncManifest(install.DataPath, officialVersion, referencedHashes.Count, DateTimeOffset.Now, settingsFiles));
 
             return new OfficialSyncPreparationResult(OfficialSyncPreparationStatus.Ready, Install: install, OfficialSchemaVersion: officialVersion,
-                ReferencedFileCount: referencedHashes.Count, SavedKeyBindingCount: bindings.Count);
+                ReferencedFileCount: referencedHashes.Count, SavedKeyBindingCount: bindings.Count, SettingsFiles: settingsFiles);
         }
 
         /// <summary>
@@ -310,6 +335,7 @@ namespace osu.Game.Database
     /// <param name="ReferencedFileCount">How many different files the copy references.</param>
     /// <param name="SavedKeyBindingCount">How many of this client's own key bindings were saved.</param>
     /// <param name="MissingFiles">Hashes of referenced files missing from the official <c>files</c> folder.</param>
+    /// <param name="SettingsFiles">The official settings files copied, or <c>null</c> if the settings weren't asked for.</param>
     public record OfficialSyncPreparationResult(
         OfficialSyncPreparationStatus Status,
         string? Error = null,
@@ -317,5 +343,6 @@ namespace osu.Game.Database
         ulong? OfficialSchemaVersion = null,
         int ReferencedFileCount = 0,
         int SavedKeyBindingCount = 0,
-        IReadOnlyList<string>? MissingFiles = null);
+        IReadOnlyList<string>? MissingFiles = null,
+        IReadOnlyList<string>? SettingsFiles = null);
 }

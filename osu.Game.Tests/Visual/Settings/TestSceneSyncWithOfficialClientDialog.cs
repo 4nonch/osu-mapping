@@ -3,7 +3,6 @@
 
 using System;
 using System.Linq;
-using System.Threading;
 using NUnit.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
@@ -26,7 +25,7 @@ namespace osu.Game.Tests.Visual.Settings
         private readonly DialogOverlay dialogOverlay = new DialogOverlay();
 
         [Cached(typeof(IOfficialClientSync))]
-        private readonly FakeSync sync = new FakeSync();
+        private readonly TestOfficialClientSync sync = new TestOfficialClientSync();
 
         private readonly Container settingsContainer;
 
@@ -62,18 +61,41 @@ namespace osu.Game.Tests.Visual.Settings
         [Test]
         public void TestWarningDialog()
         {
-            AddStep("show warning", () => dialogOverlay.Push(new SyncWithOfficialClientDialog(new OfficialSyncCheckResult(null), () => { })));
+            AddStep("show warning", () => dialogOverlay.Push(new SyncWithOfficialClientDialog(new OfficialSyncCheckResult(null), _ => { })));
             AddUntilStep("warning shown", () => dialogOverlay.CurrentDialog is SyncWithOfficialClientDialog { IsLoaded: true });
             AddAssert("bold parts are bold", () => boldText(currentWarning()), () => Is.EqualTo("replaceseverythinginthisclienterased"));
             AddAssert("confirm button is dangerous", () => dialogOverlay.CurrentDialog!.Buttons.First() is PopupDialogDangerousButton);
             AddAssert("no copy size", () => !allText(currentWarning()).Contains("copied", StringComparison.Ordinal));
+            AddAssert("settings not replaced by default", () => currentDialog().ReplaceSettings.Value, () => Is.False);
+        }
+
+        [Test]
+        public void TestTickKeepsDialogSize()
+        {
+            string text = string.Empty;
+            float height = 0;
+
+            AddStep("show warning", () => dialogOverlay.Push(new SyncWithOfficialClientDialog(new OfficialSyncCheckResult(null), _ => { })));
+            AddUntilStep("warning shown", () => dialogOverlay.CurrentDialog is SyncWithOfficialClientDialog { IsLoaded: true });
+            AddWaitStep("let the layout settle", 3);
+            AddStep("remember text and height", () =>
+            {
+                text = allText(currentWarning());
+                height = currentDialog().Warning.Parent!.DrawHeight;
+            });
+            AddStep("tick \"also replace settings\"", () => currentDialog().ReplaceSettingsCheckbox.TriggerClick());
+            AddAssert("ticked", () => currentDialog().ReplaceSettings.Value, () => Is.True);
+            AddWaitStep("let the layout settle", 3);
+            AddAssert("same text", () => allText(currentWarning()), () => Is.EqualTo(text));
+            AddAssert("same height", () => currentDialog().Warning.Parent!.DrawHeight, () => Is.EqualTo(height));
+            AddAssert("no login mentioned", () => allText(currentWarning()) + SyncWithOfficialClientDialog.REPLACE_SETTINGS_TEXT, () => Does.Not.Contain("login"));
         }
 
         [Test]
         public void TestWarningDialogWithCopy()
         {
             AddStep("show warning", () => dialogOverlay.Push(new SyncWithOfficialClientDialog(
-                new OfficialSyncCheckResult(null, NeedsCopy: true, FilesSize: 6_000_000_000, FreeSpace: 120_000_000_000), () => { })));
+                new OfficialSyncCheckResult(null, NeedsCopy: true, FilesSize: 6_000_000_000, FreeSpace: 120_000_000_000), _ => { })));
             AddUntilStep("warning shown", () => dialogOverlay.CurrentDialog is SyncWithOfficialClientDialog { IsLoaded: true });
             AddAssert("shows copy size and free space", () => allText(currentWarning()),
                 () => Does.Contain("copied")
@@ -104,9 +126,30 @@ namespace osu.Game.Tests.Visual.Settings
             AddAssert("offers to restart", () => dialogOverlay.CurrentDialog!.Buttons.First().Text.ToString(), () => Is.EqualTo("Restart now"));
             AddAssert("prepared and linked once", () => (sync.PrepareCount, sync.LinkCount), () => Is.EqualTo((1, 1)));
             AddAssert("links, doesn't copy", () => sync.LastAllowCopy, () => Is.False);
+            AddAssert("library only", () => sync.LastIncludeSettings, () => Is.False);
 
             AddStep("cancel the sync", () => dialogOverlay.CurrentDialog!.PerformAction<PopupDialogCancelButton>());
             AddAssert("prepared sync removed", () => sync.CancelPendingCount, () => Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TestTickedReplacesSettingsToo()
+        {
+            AddStep("copy check fails once", () => sync.PrepareStatus = OfficialSyncPreparationStatus.CopyCheckFailed);
+            clickSyncButton();
+            AddUntilStep("warning shown", () => dialogOverlay.CurrentDialog is SyncWithOfficialClientDialog { IsLoaded: true });
+            AddStep("tick \"also replace settings\"", () => currentDialog().ReplaceSettingsCheckbox.TriggerClick());
+            AddStep("confirm", () => dialogOverlay.CurrentDialog!.PerformAction<PopupDialogDangerousButton>());
+            AddUntilStep("close official client dialog shown", () => dialogOverlay.CurrentDialog is CloseOfficialClientDialog);
+            AddAssert("settings asked for", () => sync.LastIncludeSettings, () => Is.True);
+
+            // Retry keeps the choice.
+            AddStep("copy check passes", () => sync.PrepareStatus = OfficialSyncPreparationStatus.Ready);
+            AddStep("reset recorded choice", () => sync.LastIncludeSettings = null);
+            AddStep("retry", () => dialogOverlay.CurrentDialog!.PerformAction<PopupDialogOkButton>());
+            AddUntilStep("restart dialog shown", () => dialogOverlay.CurrentDialog is OfficialSyncRestartDialog);
+            AddAssert("library and settings", () => sync.LastIncludeSettings, () => Is.True);
+            AddStep("cancel the sync", () => dialogOverlay.CurrentDialog!.PerformAction<PopupDialogCancelButton>());
         }
 
         [Test]
@@ -192,7 +235,9 @@ namespace osu.Game.Tests.Visual.Settings
             AddStep("click sync button", () => settings.SyncButton.TriggerClick());
         }
 
-        private SpriteText[] currentWarning() => ((SyncWithOfficialClientDialog)dialogOverlay.CurrentDialog!).Warning.ChildrenOfType<SpriteText>().ToArray();
+        private SyncWithOfficialClientDialog currentDialog() => (SyncWithOfficialClientDialog)dialogOverlay.CurrentDialog!;
+
+        private SpriteText[] currentWarning() => currentDialog().Warning.ChildrenOfType<SpriteText>().ToArray();
 
         private static string boldText(SpriteText[] texts)
             => withoutSpaces(string.Concat(texts.Where(s => s.Font.Weight == "Bold").Select(s => s.Text.ToString())));
@@ -203,49 +248,5 @@ namespace osu.Game.Tests.Visual.Settings
         private static string allText(SpriteText[] texts) => withoutSpaces(string.Concat(texts.Select(s => s.Text.ToString())));
 
         private static string withoutSpaces(string text) => text.Replace(" ", string.Empty);
-
-        private class FakeSync : IOfficialClientSync
-        {
-            public OfficialSyncCheckResult CheckResult { get; set; } = new OfficialSyncCheckResult(null);
-            public OfficialSyncPreparationStatus PrepareStatus { get; set; }
-            public bool CanRestart { get; set; }
-
-            public int PrepareCount;
-            public int LinkCount;
-            public int CancelPendingCount;
-            public bool? LastAllowCopy;
-
-            public void Reset()
-            {
-                CheckResult = new OfficialSyncCheckResult(null);
-                PrepareStatus = OfficialSyncPreparationStatus.Ready;
-                CanRestart = true;
-                PrepareCount = LinkCount = CancelPendingCount = 0;
-                LastAllowCopy = null;
-            }
-
-            public OfficialSyncCheckResult Check(CancellationToken cancellationToken) => CheckResult;
-
-            public OfficialSyncPreparationResult Prepare(CancellationToken cancellationToken)
-            {
-                Interlocked.Increment(ref PrepareCount);
-                return new OfficialSyncPreparationResult(PrepareStatus);
-            }
-
-            public OfficialSyncLinkResult Link(bool allowCopy, IProgress<OfficialSyncLinkProgress> progress, CancellationToken cancellationToken)
-            {
-                Interlocked.Increment(ref LinkCount);
-                LastAllowCopy = allowCopy;
-                progress.Report(new OfficialSyncLinkProgress(1, 1, 1, 1));
-                return new OfficialSyncLinkResult(OfficialSyncLinkStatus.Done, Linked: 1);
-            }
-
-            public void CancelPending() => Interlocked.Increment(ref CancelPendingCount);
-
-            /// <summary>
-            /// Never queues a real restart: that would start the test host again when it exits.
-            /// </summary>
-            public bool PrepareRestart(OsuGameBase game) => CanRestart;
-        }
     }
 }

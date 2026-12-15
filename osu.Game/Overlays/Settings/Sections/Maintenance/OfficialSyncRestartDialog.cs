@@ -8,16 +8,19 @@ using osu.Game.Overlays.Dialog;
 namespace osu.Game.Overlays.Settings.Sections.Maintenance
 {
     /// <summary>
-    /// osu!mapping unofficial: the sync is ready and is applied when the game starts again.
+    /// osu!mapping unofficial: the sync (or first-run import) is ready and is applied when the game starts again.
     /// </summary>
     public partial class OfficialSyncRestartDialog : PopupDialog
     {
         /// <param name="restarts">Whether the game starts again by itself. If not, the user is asked to start it again.</param>
         /// <param name="onExit">Exits (and restarts, if <paramref name="restarts"/>).</param>
         /// <param name="onCancel">Cancels the sync.</param>
-        public OfficialSyncRestartDialog(bool restarts, Action onExit, Action onCancel)
+        /// <param name="import">Call it the import (first-run setup) instead of the sync.</param>
+        public OfficialSyncRestartDialog(bool restarts, Action onExit, Action onCancel, bool import = false)
         {
-            HeaderText = "The sync is ready";
+            string what = import ? "import" : "sync";
+
+            HeaderText = $"The {what} is ready";
             BodyText = restarts
                 ? $"{OsuGameBase.GAME_NAME} restarts to apply it."
                 : $"It's applied when {OsuGameBase.GAME_NAME} starts again. Exit now, then start it again yourself.";
@@ -32,7 +35,7 @@ namespace osu.Game.Overlays.Settings.Sections.Maintenance
                 },
                 new PopupDialogCancelButton
                 {
-                    Text = "Cancel the sync",
+                    Text = $"Cancel the {what}",
                     Action = onCancel,
                 },
             };

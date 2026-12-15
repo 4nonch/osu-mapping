@@ -19,6 +19,8 @@ namespace osu.Game.Database
         private const string key_bindings_filename = @"key-bindings.json";
         private const string manifest_filename = @"manifest.json";
         private const string files_linked_filename = @"files-linked.json";
+        private const string settings_folder = @"settings";
+        private const string settings_applied_filename = @"settings-applied.json";
 
         /// <summary>
         /// The staging folder.
@@ -46,6 +48,18 @@ namespace osu.Game.Database
         /// </summary>
         public string FilesLinkedPath => System.IO.Path.Combine(Path, files_linked_filename);
 
+        /// <summary>
+        /// Copies of the official client's settings files (<see cref="OfficialSyncSettings"/>), if the sync includes the settings
+        /// (<see cref="OfficialSyncManifest.SettingsFiles"/>).
+        /// </summary>
+        public string SettingsPath => System.IO.Path.Combine(Path, settings_folder);
+
+        /// <summary>
+        /// Written by <see cref="OfficialSyncSettings.ApplyPending"/> once the settings are in place, so a start that is interrupted before the sync
+        /// is finished doesn't apply them again over changes made since.
+        /// </summary>
+        public string SettingsAppliedPath => System.IO.Path.Combine(Path, settings_applied_filename);
+
         /// <param name="forkDataPath">This client's data folder.</param>
         public OfficialSyncStaging(string forkDataPath)
         {
@@ -71,6 +85,11 @@ namespace osu.Game.Database
         /// </summary>
         public bool IsSwapped => File.Exists(ManifestPath) && File.Exists(KeyBindingsPath) && File.Exists(FilesLinkedPath) && !File.Exists(DatabasePath);
 
+        /// <summary>
+        /// Whether the staged settings were already applied (<see cref="OfficialSyncSettings.ApplyPending"/>).
+        /// </summary>
+        public bool SettingsApplied => File.Exists(SettingsAppliedPath);
+
         public void Delete()
         {
             if (Directory.Exists(Path))
@@ -94,6 +113,9 @@ namespace osu.Game.Database
 
         public OfficialSyncFilesLinked? LoadFilesLinked()
             => JsonConvert.DeserializeObject<OfficialSyncFilesLinked>(File.ReadAllText(FilesLinkedPath));
+
+        public void SaveSettingsApplied(OfficialSyncSettingsApplied applied)
+            => File.WriteAllText(SettingsAppliedPath, JsonConvert.SerializeObject(applied, Formatting.Indented));
     }
 
     /// <summary>
@@ -114,7 +136,17 @@ namespace osu.Game.Database
     /// <param name="OfficialSchemaVersion">The copy's schema version.</param>
     /// <param name="ReferencedFileCount">How many different files the copy references; all were present in the official <c>files</c> folder.</param>
     /// <param name="PreparedAt">When the preparation finished.</param>
-    public record OfficialSyncManifest(string OfficialDataPath, ulong OfficialSchemaVersion, int ReferencedFileCount, DateTimeOffset PreparedAt);
+    /// <param name="SettingsFiles">osu!mapping unofficial: the official settings files copied into <see cref="OfficialSyncStaging.SettingsPath"/>
+    /// (<see cref="OfficialSyncSettings"/>), or <c>null</c> if the sync doesn't include the settings.</param>
+    public record OfficialSyncManifest(string OfficialDataPath, ulong OfficialSchemaVersion, int ReferencedFileCount, DateTimeOffset PreparedAt,
+                                       IReadOnlyList<string>? SettingsFiles = null)
+    {
+        /// <summary>
+        /// Whether the sync replaces this client's settings too.
+        /// </summary>
+        [JsonIgnore]
+        public bool IncludesSettings => SettingsFiles != null;
+    }
 
     /// <summary>
     /// How the official files got into this client's <c>files</c> folder (<see cref="OfficialSyncLinker"/>).
@@ -124,4 +156,11 @@ namespace osu.Game.Database
     /// <param name="Skipped">Already there with the same content.</param>
     /// <param name="LinkedAt">When linking finished.</param>
     public record OfficialSyncFilesLinked(int Linked, int Copied, int Skipped, DateTimeOffset LinkedAt);
+
+    /// <summary>
+    /// osu!mapping unofficial: which staged settings files were put in place (<see cref="OfficialSyncSettings.ApplyPending"/>).
+    /// </summary>
+    /// <param name="Files">The files put in place.</param>
+    /// <param name="AppliedAt">When.</param>
+    public record OfficialSyncSettingsApplied(IReadOnlyList<string> Files, DateTimeOffset AppliedAt);
 }

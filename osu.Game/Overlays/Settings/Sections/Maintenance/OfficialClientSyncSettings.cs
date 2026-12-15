@@ -18,7 +18,8 @@ namespace osu.Game.Overlays.Settings.Sections.Maintenance
 {
     /// <summary>
     /// osu!mapping unofficial: Settings → Maintenance → "Synchronize with Official osu!lazer client".
-    /// Check → warning dialog → prepare and link (ticket 06) → restart, where the sync is applied.
+    /// Check → warning dialog ("Also replace settings", unticked by default) → prepare and link (ticket 06, <see cref="OfficialSyncFlow"/>) → restart,
+    /// where the sync is applied.
     /// </summary>
     public partial class OfficialClientSyncSettings : SettingsSubsection
     {
@@ -98,14 +99,14 @@ namespace osu.Game.Overlays.Settings.Sections.Maintenance
                     return;
                 }
 
-                pushDialog(new SyncWithOfficialClientDialog(result, () => run(result), finish));
+                pushDialog(new SyncWithOfficialClientDialog(result, replaceSettings => run(result, replaceSettings), finish));
             }), CancellationToken.None);
         }
 
         /// <summary>
         /// Prepares the sync and links the files, then restarts. Called again by Retry.
         /// </summary>
-        private void run(OfficialSyncCheckResult check)
+        private void run(OfficialSyncCheckResult check, bool replaceSettings)
         {
             var notification = new ProgressNotification
             {
@@ -115,116 +116,42 @@ namespace osu.Game.Overlays.Settings.Sections.Maintenance
             notifications?.Post(notification);
 
             var token = CancellationTokenSource.CreateLinkedTokenSource(cancellationSource.Token, notification.CancellationToken).Token;
-            var progress = new NotificationProgress(notification);
 
-            Task.Run(() =>
-            {
-                var preparation = sync.Prepare(token);
-
-                if (preparation.Status != OfficialSyncPreparationStatus.Ready)
-                    return (preparation, (OfficialSyncLinkResult?)null);
-
-                return (preparation, sync.Link(check.NeedsCopy, progress, token));
-            }, token).ContinueWith(t => Schedule(() =>
+            OfficialSyncFlow.RunAsync(sync, check.NeedsCopy, replaceSettings, new NotificationProgress(notification), token).ContinueWith(t => Schedule(() =>
             {
                 notification.CompleteSilently();
 
-                if (t.IsCanceled || t.Exception?.InnerException is OperationCanceledException)
-                {
-                    // The engine leaves nothing behind when cancelled; a prepared but unlinked sync isn't applied.
-                    sync.CancelPending();
-                    finish();
-                    return;
-                }
+                var result = t.GetResultSafely();
 
-                if (t.Exception != null)
+                switch (result.Status)
                 {
-                    sync.CancelPending();
-                    fail("The sync with the official osu!lazer client failed.", t.Exception);
-                    return;
-                }
-
-                var (preparation, link) = t.GetResultSafely();
-
-                switch (preparation.Status)
-                {
-                    case OfficialSyncPreparationStatus.CopyCheckFailed:
-                        pushDialog(new CloseOfficialClientDialog(() => run(check), finish));
+                    case OfficialSyncRunStatus.Ready:
+                        pushDialog(OfficialSyncFlow.CreateRestartDialog(game, sync, notifications, false, finish, finish));
                         return;
 
-                    case OfficialSyncPreparationStatus.OfficialNewer:
-                        showNotPossible(OfficialClientSync.OFFICIAL_CLIENT_NEWER);
+                    case OfficialSyncRunStatus.Cancelled:
+                        finish();
                         return;
 
-                    case OfficialSyncPreparationStatus.NoOfficialInstall:
-                    case OfficialSyncPreparationStatus.NoOfficialDatabase:
-                        showNotPossible("The official osu!lazer library wasn't found anymore.");
-                        return;
-                }
-
-                switch (link!.Status)
-                {
-                    case OfficialSyncLinkStatus.Done:
-                        restart();
+                    case OfficialSyncRunStatus.CloseOfficialClient:
+                        pushDialog(new CloseOfficialClientDialog(() => run(check, replaceSettings), finish));
                         return;
 
-                    case OfficialSyncLinkStatus.CopyNotAllowed:
+                    case OfficialSyncRunStatus.NotPossible:
+                        showNotPossible(result.Message!);
+                        return;
+
+                    case OfficialSyncRunStatus.NeedsCopy:
                         // Links worked when checked, but not now: ask about copying, with the same warning.
-                        sync.CancelPending();
-                        pushDialog(new SyncWithOfficialClientDialog(check with { NeedsCopy = true }, () => run(check with { NeedsCopy = true }), finish));
+                        pushDialog(new SyncWithOfficialClientDialog(check with { NeedsCopy = true }, settings => run(check with { NeedsCopy = true }, settings), finish,
+                            replaceSettings));
                         return;
 
                     default:
-                        sync.CancelPending();
-                        fail($"The official client's files couldn't be added: {link.Error ?? link.Status.ToString()}", null);
+                        fail(result.Message!, result.Exception);
                         return;
                 }
             }), CancellationToken.None);
-        }
-
-        private void restart()
-        {
-            // Queued now so the dialog can say whether the game comes back by itself; Cancel (or dismissing the dialog) undoes it.
-            bool restarts = sync.PrepareRestart(game);
-
-            pushDialog(new OfficialSyncRestartDialog(restarts, () =>
-            {
-                postPendingNotification(restarts);
-                game.AttemptExit();
-                finish();
-            }, () =>
-            {
-                cancelPendingSync();
-                finish();
-            }));
-        }
-
-        /// <summary>
-        /// Posted before the exit: if the user stops it ("Just a little more..." in the main menu's exit dialog), this says that the sync
-        /// is still pending and offers to cancel it. If the game exits, the notification goes with it.
-        /// </summary>
-        private void postPendingNotification(bool restarts) => notifications?.Post(new SimpleNotification
-        {
-            Text = restarts
-                ? $"The sync with the official osu!lazer client is applied when {OsuGameBase.GAME_NAME} restarts. Click here to cancel it."
-                : $"The sync with the official osu!lazer client is applied the next time {OsuGameBase.GAME_NAME} starts. Click here to cancel it.",
-            Icon = FontAwesome.Solid.Sync,
-            Activated = () =>
-            {
-                cancelPendingSync();
-                notifications?.Post(new SimpleNotification
-                {
-                    Text = "The sync with the official osu!lazer client was cancelled. Nothing in this client has changed.",
-                    Icon = FontAwesome.Solid.Times,
-                });
-                return true;
-            },
-        });
-
-        private void cancelPendingSync()
-        {
-            game.CancelRestartOnExit();
-            sync.CancelPending();
         }
 
         private void showNotPossible(string reason)

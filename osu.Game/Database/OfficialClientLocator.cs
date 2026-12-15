@@ -271,7 +271,9 @@ namespace osu.Game.Database
     /// The official client's data folders.
     /// </summary>
     /// <param name="DefaultPath">The default data folder, which holds <c>storage.ini</c>.</param>
-    /// <param name="DataPath">Where the library is: <paramref name="DefaultPath"/>, or the folder <c>storage.ini</c> points to.</param>
+    /// <param name="DataPath">Where the library is: <paramref name="DefaultPath"/>, or the folder <c>storage.ini</c> points to.
+    /// The settings files (<c>game.ini</c>, <c>framework.ini</c>, <c>input.json</c>) are here too: the framework reads and writes them through the
+    /// game's storage, which follows <c>storage.ini</c>.</param>
     public record OfficialInstall(string DefaultPath, string DataPath)
     {
         public bool IsMoved => DataPath != DefaultPath;
@@ -291,9 +293,15 @@ namespace osu.Game.Database
         /// Copies the official database to <paramref name="destinationPath"/>, overwriting it.
         /// Works while the official client is running; the copy may then be inconsistent, so check it before use.
         /// </summary>
-        public void CopyDatabaseTo(string destinationPath)
+        public void CopyDatabaseTo(string destinationPath) => CopyShared(DatabasePath, destinationPath);
+
+        /// <summary>
+        /// Copies a file of the official client to <paramref name="destinationPath"/>, overwriting it.
+        /// The source is only read, without blocking the official client from using it.
+        /// </summary>
+        internal static void CopyShared(string sourcePath, string destinationPath)
         {
-            using (var source = OpenShared(DatabasePath))
+            using (var source = OpenShared(sourcePath))
             using (var destination = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None))
                 source.CopyTo(destination);
         }

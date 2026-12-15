@@ -16,12 +16,17 @@ namespace osu.Game.Overlays.Settings.Sections.Maintenance
     public interface IOfficialClientSync
     {
         /// <summary>
+        /// Whether an official install with a library was found. Quick: doesn't look at the library itself.
+        /// </summary>
+        bool HasOfficialLibrary();
+
+        /// <summary>
         /// Checks whether a sync is possible, and whether the files would have to be copied.
         /// </summary>
         OfficialSyncCheckResult Check(CancellationToken cancellationToken);
 
-        /// <inheritdoc cref="OfficialSyncPreparer.Prepare"/>
-        OfficialSyncPreparationResult Prepare(CancellationToken cancellationToken);
+        /// <inheritdoc cref="OfficialSyncPreparer.Prepare(bool, CancellationToken)"/>
+        OfficialSyncPreparationResult Prepare(bool includeSettings, CancellationToken cancellationToken);
 
         /// <inheritdoc cref="OfficialSyncLinker.Link"/>
         OfficialSyncLinkResult Link(bool allowCopy, IProgress<OfficialSyncLinkProgress> progress, CancellationToken cancellationToken);
@@ -33,6 +38,11 @@ namespace osu.Game.Overlays.Settings.Sections.Maintenance
 
         /// <inheritdoc cref="OfficialSyncApplier.PrepareRestart"/>
         bool PrepareRestart(OsuGameBase game);
+
+        /// <summary>
+        /// Exits through the main menu (<see cref="OsuGameBase.AttemptExit"/>), where the restart and the sync happen.
+        /// </summary>
+        void Exit(OsuGameBase game);
     }
 
     /// <param name="NotPossibleReason">Why there can't be a sync, or <c>null</c> if there can.</param>
@@ -66,6 +76,12 @@ namespace osu.Game.Overlays.Settings.Sections.Maintenance
 
         private string forkDataPath => storage.GetFullPath(".");
 
+        public bool HasOfficialLibrary()
+        {
+            var install = locator.Locate();
+            return install is { DataPathExists: true, HasDatabase: true };
+        }
+
         public OfficialSyncCheckResult Check(CancellationToken cancellationToken)
         {
             var install = locator.Locate();
@@ -98,8 +114,8 @@ namespace osu.Game.Overlays.Settings.Sections.Maintenance
             return new OfficialSyncCheckResult(null, needsCopy, report.FilesSize, report.ForkFreeSpace);
         }
 
-        public OfficialSyncPreparationResult Prepare(CancellationToken cancellationToken)
-            => new OfficialSyncPreparer(locator, realm, forkDataPath).Prepare(cancellationToken);
+        public OfficialSyncPreparationResult Prepare(bool includeSettings, CancellationToken cancellationToken)
+            => new OfficialSyncPreparer(locator, realm, forkDataPath).Prepare(includeSettings, cancellationToken);
 
         public OfficialSyncLinkResult Link(bool allowCopy, IProgress<OfficialSyncLinkProgress> progress, CancellationToken cancellationToken)
             => new OfficialSyncLinker(forkDataPath).Link(allowCopy, progress, cancellationToken);
@@ -107,6 +123,8 @@ namespace osu.Game.Overlays.Settings.Sections.Maintenance
         public void CancelPending() => OfficialSyncApplier.CancelPending(storage);
 
         public bool PrepareRestart(OsuGameBase game) => OfficialSyncApplier.PrepareRestart(game);
+
+        public void Exit(OsuGameBase game) => game.AttemptExit();
 
         public static string FormatSize(long bytes) => bytes.Bytes().Humanize(@"0.#");
     }
