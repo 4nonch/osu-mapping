@@ -58,8 +58,10 @@ echo "::group::Native libraries in $rid"
     -o -iname 'veldrid*.dll' -o -iname 'av*.dll' -o -iname 'sw*.dll' -o -iname 'libEGL.dll' -o -iname 'libGLESv2.dll' \) | sort)
 echo "::endgroup::"
 
-if ls "$publish" | grep -qi '^\(lib\)\?onnxruntime\.\(dll\|so\|dylib\)$'; then
-    echo "ONNX Runtime: $(ls "$publish" | grep -i '^\(lib\)\?onnxruntime\.\(dll\|so\|dylib\)$')"
+# grep -E: the macOS runner's BSD grep doesn't take GNU's \? and \| in basic expressions.
+ort_pattern='^(lib)?onnxruntime\.(dll|so|dylib)$'
+if ls "$publish" | grep -qiE "$ort_pattern"; then
+    echo "ONNX Runtime: $(ls "$publish" | grep -iE "$ort_pattern")"
 elif [[ $rid == osx-x64 ]]; then
     echo "ONNX Runtime: none for osx-x64 (not shipped since 1.24); Detect timing says it isn't available."
 else
