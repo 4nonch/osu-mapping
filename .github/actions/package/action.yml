@@ -1,0 +1,52 @@
+# Builds the release packages of some runtime IDs into packages/ and uploads them as the artifact
+# packages-<name> (fork file). Used by release-packaging.yml after checking out the release tag.
+name: Package
+description: Build osu!mapping unofficial release packages with Velopack
+
+inputs:
+  name:
+    description: "Artifact name suffix (Windows, Linux, macOS)"
+    required: true
+  rids:
+    description: "Space-separated runtime IDs, e.g. osx-arm64 osx-x64"
+    required: true
+  tag:
+    description: "Release tag (= version)"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install .NET 10.0.x
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: "10.0.x"
+
+    - name: Install vpk
+      shell: bash
+      run: |
+        # The packaging tool's version must match the Velopack library the game uses.
+        version=$(sed -n 's/.*"Velopack" Version="\([^"]*\)".*/\1/p' osu.Desktop/osu.Desktop.csproj)
+        dotnet tool install -g vpk --version "$version"
+
+    - name: Install squashfs-tools
+      if: runner.os == 'Linux'
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y squashfs-tools
+
+    - name: Package
+      shell: bash
+      env:
+        RIDS: ${{ inputs.rids }}
+        TAG: ${{ inputs.tag }}
+      run: |
+        for rid in $RIDS; do
+          .github/scripts/package.sh "$rid" "$TAG" packages
+        done
+
+    - name: Upload packages
+      uses: actions/upload-artifact@v7
+      with:
+        name: packages-${{ inputs.name }}
+        path: packages/
+        if-no-files-found: error
