@@ -3,8 +3,6 @@
 
 using System;
 using osu.Framework.Extensions;
-using osu.Framework.Localisation;
-using osu.Game.Localisation;
 using osu.Game.Rulesets;
 
 namespace osu.Game.Skinning
@@ -31,11 +29,11 @@ namespace osu.Game.Skinning
             Ruleset = ruleset;
         }
 
-        public LocalisableString GetWorkingLayerDescription()
+        public override string ToString()
         {
-            if (Ruleset == null) return Lookup.GetLocalisableDescription();
+            if (Ruleset == null) return Lookup.GetDescription();
 
-            return SkinEditorStrings.WorkingLayerOfRuleset(Lookup.GetLocalisableDescription(), Ruleset.Name);
+            return $"{Lookup.GetDescription()} (\"{Ruleset.Name}\" only)";
         }
 
         public bool Equals(GlobalSkinnableContainerLookup? other)

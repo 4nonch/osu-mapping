@@ -30,12 +30,8 @@ namespace osu.Game.Overlays.Settings.Sections.Gameplay
                 new SettingsItemV2(new FormCheckBox
                 {
                     Caption = SkinSettingsStrings.AutoCursorSize,
-                    Current = config.GetBindable<bool>(OsuSetting.AutoCursorSize),
-                    HintText = InputSettingsStrings.AutoCursorSize
-                })
-                {
-                    Keywords = new[] { @"cs" },
-                },
+                    Current = config.GetBindable<bool>(OsuSetting.AutoCursorSize)
+                }),
                 new SettingsItemV2(new FormCheckBox
                 {
                     Caption = SkinSettingsStrings.GameplayCursorDuringTouch,

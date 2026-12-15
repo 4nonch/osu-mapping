@@ -6,9 +6,11 @@ using osu.Framework.Screens;
 
 namespace osu.Game.Screens.OnlinePlay
 {
-    public abstract partial class OnlinePlaySubScreen : OsuScreen
+    public abstract partial class OnlinePlaySubScreen : OsuScreen, IOnlinePlaySubScreen
     {
         public override bool DisallowExternalBeatmapRulesetChanges => false;
+
+        public virtual string ShortTitle => Title;
 
         protected sealed override bool PlayExitSound => false;
 
@@ -48,6 +50,6 @@ namespace osu.Game.Screens.OnlinePlay
             this.FadeOut(DISAPPEAR_DURATION, Easing.OutQuint);
         }
 
-        public override string ToString() => Title.ToString();
+        public override string ToString() => Title;
     }
 }

@@ -10,16 +10,16 @@ using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Shapes;
+using osu.Framework.Graphics.Sprites;
 using osu.Framework.Input.Events;
 using osu.Framework.Localisation;
 using osu.Framework.Testing;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Containers;
-using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.Input.Bindings;
-using osu.Game.Overlays;
+using osu.Game.Screens.Ranking.Statistics;
 using osuTK;
 
 namespace osu.Game.Screens.Ranking
@@ -37,11 +37,6 @@ namespace osu.Game.Screens.Ranking
 
             private CancellationTokenSource? loadCancellationTokenSource;
 
-            public AddTagsPopover()
-                : base(withPadding: false)
-            {
-            }
-
             [BackgroundDependencyLoader]
             private void load()
             {
@@ -51,8 +46,6 @@ namespace osu.Game.Screens.Ranking
                     Anchor.BottomCentre,
                 };
 
-                Content.Padding = new MarginPadding { Vertical = 20 };
-
                 Children = new Drawable[]
                 {
                     new Container
@@ -60,29 +53,25 @@ namespace osu.Game.Screens.Ranking
                         Size = new Vector2(400, 300),
                         Children = new Drawable[]
                         {
-                            new Container
+                            searchBox = new SearchTextBox
                             {
+                                HoldFocus = true,
                                 RelativeSizeAxes = Axes.X,
-                                Padding = new MarginPadding { Horizontal = 20 },
-                                Child = searchBox = new SearchTextBox
-                                {
-                                    HoldFocus = true,
-                                    RelativeSizeAxes = Axes.X,
-                                    Depth = float.MinValue,
-                                },
+                                Depth = float.MinValue,
                             },
                             new OsuScrollContainer
                             {
                                 RelativeSizeAxes = Axes.X,
                                 Y = 40,
                                 Height = 260,
+                                ScrollbarOverlapsContent = false,
                                 Child = searchContainer = new SearchContainer
                                 {
                                     RelativeSizeAxes = Axes.X,
                                     AutoSizeAxes = Axes.Y,
-                                    Padding = new MarginPadding { Horizontal = 20 },
+                                    Padding = new MarginPadding { Right = 5, Bottom = 10 },
                                     Direction = FillDirection.Vertical,
-                                    Spacing = new Vector2(2.5f),
+                                    Spacing = new Vector2(10),
                                 }
                             }
                         },
@@ -146,8 +135,6 @@ namespace osu.Game.Screens.Ranking
             {
                 public IEnumerable<LocalisableString> FilterTerms { get; }
 
-                private readonly Circle circle;
-
                 public bool MatchingFilter
                 {
                     set => Alpha = value ? 1 : 0;
@@ -163,41 +150,11 @@ namespace osu.Game.Screens.Ranking
                     RelativeSizeAxes = Axes.X;
                     AutoSizeAxes = Axes.Y;
                     Direction = FillDirection.Vertical;
-                    Spacing = new Vector2(2.5f);
+                    Spacing = new Vector2(5);
 
-                    Add(new FillFlowContainer
-                    {
-                        RelativeSizeAxes = Axes.X,
-                        AutoSizeAxes = Axes.Y,
-                        Direction = FillDirection.Horizontal,
-                        Spacing = new Vector2(5, 0),
-                        Margin = new MarginPadding { Vertical = 2.5f },
-                        Children = new Drawable[]
-                        {
-                            circle = new Circle
-                            {
-                                Anchor = Anchor.CentreLeft,
-                                Origin = Anchor.CentreLeft,
-                                Height = 12,
-                                Width = 6,
-                            },
-                            new OsuSpriteText
-                            {
-                                Anchor = Anchor.CentreLeft,
-                                Origin = Anchor.CentreLeft,
-                                Text = name ?? "uncategorized",
-                                Font = OsuFont.Style.Heading2,
-                            }
-                        },
-                    });
+                    Add(new StatisticItemHeader { Text = name ?? "uncategorised" });
 
                     FilterTerms = name == null ? [] : [name];
-                }
-
-                [BackgroundDependencyLoader]
-                private void load(OverlayColourProvider colourProvider)
-                {
-                    circle.Colour = colourProvider.Highlight1;
                 }
             }
 
@@ -205,7 +162,8 @@ namespace osu.Game.Screens.Ranking
             {
                 public readonly UserTag Tag;
 
-                private Box background = null!;
+                private Box votedBackground = null!;
+                private SpriteIcon votedIcon = null!;
 
                 private readonly Bindable<bool> voted = new Bindable<bool>();
                 private readonly BindableBool updating = new BindableBool();
@@ -219,8 +177,6 @@ namespace osu.Game.Screens.Ranking
                     RelativeSizeAxes = Axes.X;
                     AutoSizeAxes = Axes.Y;
 
-                    Content.CornerRadius = 4;
-
                     ScaleOnMouseDown = 0.95f;
 
                     voted.BindTo(Tag.Voted);
@@ -228,56 +184,62 @@ namespace osu.Game.Screens.Ranking
                 }
 
                 [Resolved]
-                private OverlayColourProvider colourProvider { get; set; } = null!;
+                private OsuColour colours { get; set; } = null!;
 
                 [BackgroundDependencyLoader]
                 private void load()
                 {
                     Content.AddRange(new Drawable[]
                     {
-                        background = new Box
+                        new Box
                         {
                             RelativeSizeAxes = Axes.Both,
-                            Colour = colourProvider.Background3,
+                            Colour = colours.Gray7,
                             Depth = float.MaxValue,
                         },
-                        new GridContainer
+                        new Container
+                        {
+                            RelativeSizeAxes = Axes.Y,
+                            Width = 30,
+                            Anchor = Anchor.CentreRight,
+                            Origin = Anchor.CentreRight,
+                            Depth = float.MaxValue,
+                            Children = new Drawable[]
+                            {
+                                votedBackground = new Box
+                                {
+                                    RelativeSizeAxes = Axes.Both,
+                                },
+                                votedIcon = new SpriteIcon
+                                {
+                                    Size = new Vector2(16),
+                                    Icon = FontAwesome.Solid.ThumbsUp,
+                                    Anchor = Anchor.Centre,
+                                    Origin = Anchor.Centre,
+                                }
+                            }
+                        },
+                        new FillFlowContainer
                         {
                             RelativeSizeAxes = Axes.X,
                             AutoSizeAxes = Axes.Y,
-                            Padding = new MarginPadding { Horizontal = 10, Vertical = 5 },
-                            ColumnDimensions = new[]
+                            Direction = FillDirection.Vertical,
+                            Spacing = new Vector2(2),
+                            Padding = new MarginPadding(5) { Right = 35 },
+                            Children = new Drawable[]
                             {
-                                new Dimension(GridSizeMode.Absolute, 80),
-                                new Dimension(GridSizeMode.Absolute, 10),
-                                new Dimension(),
-                            },
-                            RowDimensions = new[]
-                            {
-                                new Dimension(GridSizeMode.AutoSize),
-                            },
-                            Content = new[]
-                            {
-                                new Drawable?[]
+                                new OsuTextFlowContainer(t => t.Font = OsuFont.Default.With(weight: FontWeight.SemiBold))
                                 {
-                                    new OsuTextFlowContainer(t => t.Font = OsuFont.Style.Caption1.With(weight: FontWeight.Bold))
-                                    {
-                                        Anchor = Anchor.CentreLeft,
-                                        Origin = Anchor.CentreLeft,
-                                        RelativeSizeAxes = Axes.X,
-                                        AutoSizeAxes = Axes.Y,
-                                        Text = Tag.DisplayName,
-                                    },
-                                    null,
-                                    new OsuTextFlowContainer(t => t.Font = OsuFont.Style.Caption2)
-                                    {
-                                        Anchor = Anchor.CentreLeft,
-                                        Origin = Anchor.CentreLeft,
-                                        RelativeSizeAxes = Axes.X,
-                                        AutoSizeAxes = Axes.Y,
-                                        Text = Tag.Description,
-                                    }
+                                    RelativeSizeAxes = Axes.X,
+                                    AutoSizeAxes = Axes.Y,
+                                    Text = Tag.DisplayName,
                                 },
+                                new OsuTextFlowContainer(t => t.Font = OsuFont.Default.With(size: 14))
+                                {
+                                    RelativeSizeAxes = Axes.X,
+                                    AutoSizeAxes = Axes.Y,
+                                    Text = Tag.Description,
+                                }
                             }
                         },
                         loadingLayer = new LoadingLayer(dimBackground: true),
@@ -302,7 +264,8 @@ namespace osu.Game.Screens.Ranking
 
                     voted.BindValueChanged(_ =>
                     {
-                        background.FadeColour(voted.Value ? colourProvider.Highlight2 : colourProvider.Background3, 250, Easing.OutQuint);
+                        votedBackground.FadeColour(voted.Value ? colours.Lime2 : colours.Gray2, 250, Easing.OutQuint);
+                        votedIcon.FadeColour(voted.Value ? Colour4.Black : Colour4.White, 250, Easing.OutQuint);
                     }, true);
                     FinishTransforms(true);
 

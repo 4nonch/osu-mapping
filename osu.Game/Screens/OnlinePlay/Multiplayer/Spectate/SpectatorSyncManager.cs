@@ -73,14 +73,11 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Spectate
         /// Removes an <see cref="SpectatorPlayerClock"/>, stopping it from being managed by this <see cref="SpectatorSyncManager"/>.
         /// </summary>
         /// <param name="clock">The <see cref="SpectatorPlayerClock"/> to remove.</param>
-        /// <param name="drain">Whether to let the clock drain remaining frames.</param>
-        public void RemoveManagedClock(SpectatorPlayerClock clock, bool drain = false)
+        public void RemoveManagedClock(SpectatorPlayerClock clock)
         {
             playerClocks.Remove(clock);
-            Logger.Log($"Removing managed clock from {nameof(SpectatorSyncManager)} (drain={drain}, {playerClocks.Count} remain)");
-
-            clock.IsCatchingUp = false;
-            clock.IsRunning = drain;
+            Logger.Log($"Removing managed clock from {nameof(SpectatorSyncManager)} ({playerClocks.Count} remain)");
+            clock.IsRunning = false;
         }
 
         protected override void Update()

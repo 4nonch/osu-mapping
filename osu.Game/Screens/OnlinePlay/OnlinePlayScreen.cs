@@ -29,7 +29,7 @@ namespace osu.Game.Screens.OnlinePlay
 
         public IScreen CurrentSubScreen => screenStack.CurrentScreen;
 
-        public override bool CursorVisible => (screenStack.CurrentScreen as IOsuScreen)?.CursorVisible ?? true;
+        public override bool CursorVisible => (screenStack.CurrentScreen as IOnlinePlaySubScreen)?.CursorVisible ?? true;
 
         // this is required due to PlayerLoader eventually being pushed to the main stack
         // while leases may be taken out by a subscreen.
@@ -65,7 +65,7 @@ namespace osu.Game.Screens.OnlinePlay
                 Children = new Drawable[]
                 {
                     screenStack,
-                    new Header(Title, screenStack),
+                    new Header(ScreenTitle, screenStack),
                     ongoingOperationTracker,
                 }
             };
@@ -178,10 +178,10 @@ namespace osu.Game.Screens.OnlinePlay
 
         public override bool OnBackButton()
         {
-            if (!(screenStack.CurrentScreen is IOsuScreen screen))
+            if (!(screenStack.CurrentScreen is IOnlinePlaySubScreen onlineSubScreen))
                 return false;
 
-            if (((Drawable)screen).IsLoaded && screen.AllowUserExit && screen.OnBackButton())
+            if (((Drawable)onlineSubScreen).IsLoaded && onlineSubScreen.AllowUserExit && onlineSubScreen.OnBackButton())
                 return true;
 
             if (screenStack.CurrentScreen != null && !(screenStack.CurrentScreen is LoungeSubScreen))
@@ -222,6 +222,8 @@ namespace osu.Game.Screens.OnlinePlay
             if (newScreen is IOsuScreen newOsuScreen)
                 ((IBindable<UserActivity>)Activity).BindTo(newOsuScreen.Activity);
         }
+
+        protected abstract string ScreenTitle { get; }
 
         protected abstract LoungeSubScreen CreateLounge();
 

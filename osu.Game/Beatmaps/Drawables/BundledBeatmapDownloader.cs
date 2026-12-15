@@ -12,6 +12,7 @@ using System.Text.RegularExpressions;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
+using osu.Game.Database;
 using osu.Game.Online;
 using osu.Game.Online.API;
 using osu.Game.Online.API.Requests;
@@ -91,7 +92,7 @@ namespace osu.Game.Beatmaps.Drawables
 
                 // Note that this is downloading the beatmaps even if they are already downloaded.
                 // We could rely more on `BeatmapDownloadTracker`'s exposed state to avoid this.
-                beatmapDownloader.Download(beatmapSet, isAutomaticDownload: true);
+                beatmapDownloader.Download(beatmapSet, false);
             }
         }
 
@@ -111,24 +112,20 @@ namespace osu.Game.Beatmaps.Drawables
 
         private class BundledBeatmapModelDownloader : BeatmapModelDownloader
         {
-            public BundledBeatmapModelDownloader(BeatmapManager beatmapImporter, IAPIProvider api)
+            public BundledBeatmapModelDownloader(IModelImporter<BeatmapSetInfo> beatmapImporter, IAPIProvider api)
                 : base(beatmapImporter, api)
             {
             }
 
-            public override void Download(IBeatmapSetInfo model, bool isAutomaticDownload = false, bool? noVideoOverride = null)
-            {
-                // Bundled beatmap downloads bypass safeties and always include video.
-                // They also use a custom endpoint which does not require login or authentication.
-                base.Download(new BundledBeatmapDownloadRequest(model), null);
-            }
+            protected override ArchiveDownloadRequest<IBeatmapSetInfo> CreateDownloadRequest(IBeatmapSetInfo set, bool minimiseDownloadSize)
+                => new BundledBeatmapDownloadRequest(set, minimiseDownloadSize);
 
             public class BundledBeatmapDownloadRequest : DownloadBeatmapSetRequest
             {
                 protected override string Uri => $"https://assets.ppy.sh/client-resources/bundled/{Model.OnlineID}.osz";
 
-                public BundledBeatmapDownloadRequest(IBeatmapSetInfo beatmapSetInfo)
-                    : base(beatmapSetInfo, false)
+                public BundledBeatmapDownloadRequest(IBeatmapSetInfo beatmapSetInfo, bool minimiseDownloadSize)
+                    : base(beatmapSetInfo, minimiseDownloadSize)
                 {
                 }
             }

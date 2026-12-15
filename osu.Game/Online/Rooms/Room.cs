@@ -4,7 +4,6 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using Newtonsoft.Json;
@@ -17,8 +16,6 @@ namespace osu.Game.Online.Rooms
     [JsonObject(MemberSerialization.OptIn)]
     public partial class Room : INotifyPropertyChanged
     {
-        public const int DELETION_GRACE_MINUTES = 5;
-
         public event PropertyChangedEventHandler? PropertyChanged;
 
         /// <summary>
@@ -280,20 +277,6 @@ namespace osu.Game.Online.Rooms
             get => pinned;
             set => SetField(ref pinned, value);
         }
-
-        public TimeSpan? DeletionGracePeriodRemaining
-        {
-            get
-            {
-                if (Type != MatchType.Playlists)
-                    return null;
-
-                return startDate?.AddMinutes(DELETION_GRACE_MINUTES) - DateTimeOffset.Now;
-            }
-        }
-
-        [MemberNotNullWhen(true, nameof(DeletionGracePeriodRemaining))]
-        public bool InDeletionGracePeriod => DeletionGracePeriodRemaining > TimeSpan.Zero && !HasEnded;
 
         [JsonProperty("id")]
         private long? roomId;

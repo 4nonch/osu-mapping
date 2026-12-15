@@ -219,7 +219,9 @@ namespace osu.Game.Utils
 
             foreach (var apiMod in proposedMods)
             {
-                if (!apiMod.TryCreateMod(ruleset, out var mod))
+                var mod = apiMod.ToMod(ruleset);
+
+                if (mod is UnknownMod)
                 {
                     proposedWereValid = false;
                     continue;

@@ -11,7 +11,6 @@ using osu.Framework.Audio;
 using osu.Framework.Audio.Sample;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
-using osu.Framework.Localisation;
 using osu.Framework.Screens;
 using osu.Game.Beatmaps;
 using osu.Game.Overlays;
@@ -31,9 +30,12 @@ namespace osu.Game.Screens
         /// </summary>
         public const float HORIZONTAL_OVERFLOW_PADDING = 50;
 
-        public virtual LocalisableString Title => GetType().Name;
+        /// <summary>
+        /// A user-facing title for this screen.
+        /// </summary>
+        public virtual string Title => GetType().Name;
 
-        public virtual string Description => Title.ToString();
+        public string Description => Title;
 
         public virtual bool AllowUserExit => true;
 
