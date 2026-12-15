@@ -16,19 +16,24 @@ an issue "Update to <tag> needs manual merge": then do the steps below. One per 
 
 ## Steps
 ```
-make check-update
+make check-update                      # latest: <tag>, current: <current>
 git fetch --tags upstream
 git switch master && git pull
 git switch -c upstream/<tag>
-git merge <tag> -m "Merge official release <tag>"
+git merge --no-ff --no-commit -s ours -m "Merge official release <tag>" -m "Official-release: <tag>" <tag>
+git merge-recursive <current> -- HEAD <tag>
+git commit --no-edit                   # after resolving any conflicts
 ```
+`<current>` (newest `-lazer` tag in `master`) is the merge base, not git's choice: see "Leaving out unreleased
+upstream code". The release button needs the `Official-release:` trailer.
+
 Only official releases: tags ending in `-lazer`. They are what players
 get: each has a GitHub release with downloads and a changelog page. Plain tags (no suffix)
 are never released, and `-tachyon` tags are a test stream. Don't merge either.
 
 Hotfix releases (tag not on ppy's `master`): merge them too; expect small conflicts.
 
-Conflicts: keep both sides, then `git add <file>` and `git merge --continue`.
+Conflicts: keep both sides, then `git add <file>` and `git commit --no-edit`.
 [CONFLICTS.md](CONFLICTS.md) says what the fork changed in each file.
 
 Before pushing:
@@ -39,6 +44,17 @@ Before pushing:
 
 Then push, open a PR into `master`, and merge it with **"Create a merge commit"** (never squash or rebase).
 Afterwards: `git switch dev && git merge master`.
+
+## Leaving out unreleased upstream code
+If `master` has upstream code no official release has (e.g. a merged plain tag), take it out with one commit:
+```
+git switch -c upstream/<tag> master
+git merge-tree --write-tree --merge-base <wrong base> <tag> master    # must be clean; prints <tree>
+git commit-tree <tree> -p HEAD -p <tag> -m "Move to official release <tag>" -m "Official-release: <tag>"
+git merge --ff-only <printed commit>
+```
+`git diff --name-status <tag> HEAD --diff-filter=MD` must list only files in [CONFLICTS.md](CONFLICTS.md).
+The removed commits stay in the history, so git would take them for merged: that's why updates use `<current>` as the base.
 
 ## Making a release
 1. Merge `dev` into `master` by a PR.
