@@ -10,6 +10,7 @@ using osu.Framework.Logging;
 using osu.Framework.Platform;
 using osu.Game.Input.Bindings;
 using osu.Game.Models;
+using osu.Game.Utils;
 
 namespace osu.Game.Database
 {
@@ -42,15 +43,19 @@ namespace osu.Game.Database
         }
 
         /// <summary>
-        /// Asks for the game to restart, so the prepared sync is applied.
+        /// Makes the game start again after its next exit, so the prepared sync is applied: installed releases restart through Velopack,
+        /// other builds on Linux and macOS through <see cref="SelfRestart"/>. Undo with <see cref="OsuGameBase.CancelRestartOnExit"/>.
         /// </summary>
-        /// <returns>
-        /// Whether the game restarts by itself. If not (not an installed release, or a package-managed one), the game
-        /// still exits and the user starts it again; the sync is applied then.
-        /// </returns>
+        /// <returns>Whether the game will start again by itself. If not (other builds on Windows), the user starts it again; the sync is applied then.</returns>
+        public static bool PrepareRestart(OsuGameBase game) => game.RestartAppWhenExited() || SelfRestart.TryQueue(game);
+
+        /// <summary>
+        /// <see cref="PrepareRestart"/>, then exits. The exit can be cancelled by the user (main menu); the sync is then applied at the next start.
+        /// </summary>
+        /// <returns>Whether the game starts again by itself.</returns>
         public static bool RequestRestart(OsuGameBase game)
         {
-            bool restarts = game.RestartAppWhenExited();
+            bool restarts = PrepareRestart(game);
             game.AttemptExit();
             return restarts;
         }
