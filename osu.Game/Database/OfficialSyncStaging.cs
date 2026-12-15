@@ -18,6 +18,7 @@ namespace osu.Game.Database
 
         private const string key_bindings_filename = @"key-bindings.json";
         private const string manifest_filename = @"manifest.json";
+        private const string files_linked_filename = @"files-linked.json";
 
         /// <summary>
         /// The staging folder.
@@ -39,6 +40,12 @@ namespace osu.Game.Database
         /// </summary>
         public string ManifestPath => System.IO.Path.Combine(Path, manifest_filename);
 
+        /// <summary>
+        /// Written by <see cref="OfficialSyncLinker"/> once every official file is in this client's <c>files</c> folder.
+        /// Without it the sync isn't applied: the new database would miss its files.
+        /// </summary>
+        public string FilesLinkedPath => System.IO.Path.Combine(Path, files_linked_filename);
+
         /// <param name="forkDataPath">This client's data folder.</param>
         public OfficialSyncStaging(string forkDataPath)
         {
@@ -48,15 +55,21 @@ namespace osu.Game.Database
         public bool Exists => Directory.Exists(Path);
 
         /// <summary>
-        /// Whether the preparation finished: the database copy, the key bindings and the manifest are all there.
+        /// Whether the preparation (<see cref="OfficialSyncPreparer"/>) finished: the database copy, the key bindings and the manifest are all there.
+        /// The files may not be linked yet.
         /// </summary>
-        public bool IsComplete => File.Exists(ManifestPath) && File.Exists(DatabasePath) && File.Exists(KeyBindingsPath);
+        public bool IsPrepared => File.Exists(ManifestPath) && File.Exists(DatabasePath) && File.Exists(KeyBindingsPath);
+
+        /// <summary>
+        /// Whether the sync is ready to apply: prepared, and the files are linked (<see cref="OfficialSyncLinker"/>).
+        /// </summary>
+        public bool IsComplete => IsPrepared && File.Exists(FilesLinkedPath);
 
         /// <summary>
         /// Whether a complete staging folder's database was already moved into place (<see cref="OfficialSyncApplier"/>),
         /// but the sync wasn't finished. A preparation writes the database before the manifest, so it never leaves this state.
         /// </summary>
-        public bool IsSwapped => File.Exists(ManifestPath) && File.Exists(KeyBindingsPath) && !File.Exists(DatabasePath);
+        public bool IsSwapped => File.Exists(ManifestPath) && File.Exists(KeyBindingsPath) && File.Exists(FilesLinkedPath) && !File.Exists(DatabasePath);
 
         public void Delete()
         {
@@ -75,6 +88,12 @@ namespace osu.Game.Database
 
         public OfficialSyncManifest? LoadManifest()
             => JsonConvert.DeserializeObject<OfficialSyncManifest>(File.ReadAllText(ManifestPath));
+
+        public void SaveFilesLinked(OfficialSyncFilesLinked filesLinked)
+            => File.WriteAllText(FilesLinkedPath, JsonConvert.SerializeObject(filesLinked, Formatting.Indented));
+
+        public OfficialSyncFilesLinked? LoadFilesLinked()
+            => JsonConvert.DeserializeObject<OfficialSyncFilesLinked>(File.ReadAllText(FilesLinkedPath));
     }
 
     /// <summary>
@@ -96,4 +115,13 @@ namespace osu.Game.Database
     /// <param name="ReferencedFileCount">How many different files the copy references; all were present in the official <c>files</c> folder.</param>
     /// <param name="PreparedAt">When the preparation finished.</param>
     public record OfficialSyncManifest(string OfficialDataPath, ulong OfficialSchemaVersion, int ReferencedFileCount, DateTimeOffset PreparedAt);
+
+    /// <summary>
+    /// How the official files got into this client's <c>files</c> folder (<see cref="OfficialSyncLinker"/>).
+    /// </summary>
+    /// <param name="Linked">Hard-linked.</param>
+    /// <param name="Copied">Copied, with the user's agreement (links weren't possible).</param>
+    /// <param name="Skipped">Already there with the same content.</param>
+    /// <param name="LinkedAt">When linking finished.</param>
+    public record OfficialSyncFilesLinked(int Linked, int Copied, int Skipped, DateTimeOffset LinkedAt);
 }

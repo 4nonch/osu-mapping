@@ -134,7 +134,7 @@ namespace osu.Game.Tests.Database
             File.Move(aside, file);
 
             Assert.That(prepare(realm).Status, Is.EqualTo(OfficialSyncPreparationStatus.Ready));
-            Assert.That(new OfficialSyncStaging(forkPath).IsComplete, Is.True);
+            Assert.That(new OfficialSyncStaging(forkPath).IsPrepared, Is.True);
         });
 
         [Test]
@@ -148,7 +148,8 @@ namespace osu.Game.Tests.Database
             Assert.That(result.ReferencedFileCount, Is.EqualTo(hashes.Count));
 
             var staging = new OfficialSyncStaging(forkPath);
-            Assert.That(staging.IsComplete, Is.True);
+            Assert.That(staging.IsPrepared, Is.True);
+            Assert.That(staging.IsComplete, Is.False, "files not linked yet");
 
             // Only the three staging files: realm's lock and management files from the check are gone.
             Assert.That(Directory.GetFileSystemEntries(staging.Path).Select(Path.GetFileName),

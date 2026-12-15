@@ -23,8 +23,8 @@ using FileInfo = System.IO.FileInfo;
 namespace osu.Game.Tests.Database
 {
     /// <summary>
-    /// The whole sync except linking the files: prepare while the game runs (<see cref="OfficialSyncPreparer"/>), then
-    /// apply at the next start the way <see cref="OsuGameBase"/> does (<see cref="OfficialSyncApplier"/>).
+    /// The whole sync: prepare and link the files while the game runs (<see cref="OfficialSyncPreparer"/>, <see cref="OfficialSyncLinker"/>),
+    /// then apply at the next start the way <see cref="OsuGameBase"/> does (<see cref="OfficialSyncApplier"/>).
     /// </summary>
     [TestFixture]
     public class OfficialSyncApplierTest : RealmTest
@@ -72,6 +72,9 @@ namespace osu.Game.Tests.Database
             {
                 Assert.That(sync, Is.Not.Null);
                 Assert.That(beatmapSetIds(synced), Is.EquivalentTo(official));
+
+                foreach (string hash in synced.Run(r => r.All<RealmFile>().AsEnumerable().Select(f => f.Hash).ToList()))
+                    Assert.That(File.Exists(forkFilePath(storage, hash)), Is.True, $"{hash} missing");
             }
 
             assertNoStaging(storage);
@@ -108,10 +111,9 @@ namespace osu.Game.Tests.Database
             prepare(realm, storage);
             realm.Dispose();
 
-            // As if they were linked before the restart (part C).
+            // Linked before the restart.
             var hashes = hashesOf(Path.Combine(storage.GetFullPath("."), OfficialSyncStaging.FOLDER_NAME, OsuGameBase.CLIENT_DATABASE_FILENAME));
-            foreach (string hash in hashes)
-                storeFile(storage.GetFullPath("files"), hash);
+            Assert.That(hashes, Is.Not.Empty);
 
             // Not a stored file: left alone.
             string other = Path.Combine(storage.GetFullPath("files"), "readme.txt");
@@ -145,6 +147,26 @@ namespace osu.Game.Tests.Database
 
             foreach (string hash in forkFiles)
                 Assert.That(File.Exists(forkFilePath(storage, hash)), Is.True);
+
+            assertNoStaging(storage);
+        });
+
+        [Test]
+        public void TestNotLinkedNotApplied() => RunTestWithRealm((realm, storage) =>
+        {
+            createOfficialLibrary(2);
+            addForkMap(realm, storage);
+            var forkSets = beatmapSetIds(realm);
+
+            // The game stopped while linking the files: the new database would miss them.
+            prepare(realm, storage, link: false);
+            realm.Dispose();
+
+            using (var restarted = restart(storage, out var sync))
+            {
+                Assert.That(sync, Is.Null);
+                Assert.That(beatmapSetIds(restarted), Is.EquivalentTo(forkSets), "the fork's own library");
+            }
 
             assertNoStaging(storage);
         });
@@ -256,12 +278,18 @@ namespace osu.Game.Tests.Database
             return realm;
         }
 
-        private void prepare(RealmAccess realm, OsuStorage storage)
+        private void prepare(RealmAccess realm, OsuStorage storage, bool link = true)
         {
             string forkPath = storage.GetFullPath(".");
             var result = new OfficialSyncPreparer(new OfficialClientLocator(new[] { userStorage }, forkPath), realm, forkPath).Prepare();
 
             Assert.That(result.Status, Is.EqualTo(OfficialSyncPreparationStatus.Ready), result.Error);
+
+            if (link)
+            {
+                var linked = new OfficialSyncLinker(forkPath).Link(false);
+                Assert.That(linked.Status, Is.EqualTo(OfficialSyncLinkStatus.Done), linked.Error);
+            }
         }
 
         private static void register(RealmAccess realm)

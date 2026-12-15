@@ -14,7 +14,7 @@ using osu.Game.Models;
 namespace osu.Game.Database
 {
     /// <summary>
-    /// Applies a sync with the official client prepared by <see cref="OfficialSyncPreparer"/>, at startup.
+    /// Applies a sync with the official client prepared by <see cref="OfficialSyncPreparer"/> and <see cref="OfficialSyncLinker"/>, at startup.
     /// <list type="number">
     /// <item><see cref="ApplyPending"/>, before this client opens its database: replaces the database with the staged copy.</item>
     /// <item><see cref="Finish"/>, right after the database is opened and before <c>RealmKeyBindingStore.Register</c>:
@@ -61,8 +61,8 @@ namespace osu.Game.Database
         public static void CancelPending(Storage storage) => new OfficialSyncStaging(storage.GetFullPath(".")).Delete();
 
         /// <summary>
-        /// Call before this client's database is opened. If a complete staging folder exists, replaces the database with
-        /// the staged copy. An incomplete staging folder is removed and nothing is replaced.
+        /// Call before this client's database is opened. If a complete staging folder exists (prepared and files linked),
+        /// replaces the database with the staged copy. An incomplete staging folder is removed and nothing is replaced.
         /// </summary>
         /// <param name="storage">This client's data storage (the one its database lives in).</param>
         /// <returns>The sync to <see cref="Finish"/> once the database is open, or <c>null</c> if there's nothing to finish.</returns>

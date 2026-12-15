@@ -43,7 +43,8 @@ namespace osu.Game.Database
         }
 
         /// <summary>
-        /// Prepares the sync. On success the staging folder is complete; on any other result, cancellation or error,
+        /// Prepares the sync. On success the staging folder is prepared (<see cref="OfficialSyncStaging.IsPrepared"/>) and the files can be
+        /// linked (<see cref="OfficialSyncLinker"/>); on any other result, cancellation or error,
         /// no staging folder is left (an earlier one is replaced or removed).
         /// Can be called again after <see cref="OfficialSyncPreparationStatus.CopyCheckFailed"/> (Retry).
         /// </summary>
@@ -276,7 +277,7 @@ namespace osu.Game.Database
     public enum OfficialSyncPreparationStatus
     {
         /// <summary>
-        /// The staging folder is complete: the sync happens at the next start.
+        /// The staging folder is prepared. Next, link the files (<see cref="OfficialSyncLinker"/>); the sync then happens at the next start.
         /// </summary>
         Ready,
 
