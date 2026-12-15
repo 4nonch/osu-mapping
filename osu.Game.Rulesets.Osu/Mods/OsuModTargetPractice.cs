@@ -424,10 +424,7 @@ namespace osu.Game.Rulesets.Osu.Mods
             IList<HitSampleInfo> samples;
 
             if (sampleObj is IHasRepeats slider)
-            {
-                int nodeIndex = Math.Clamp(nodeIndexFromTime(slider, time - sampleObj.StartTime), 0, slider.NodeSamples.Count - 1);
-                samples = slider.NodeSamples[nodeIndex];
-            }
+                samples = slider.NodeSamples[nodeIndexFromTime(slider, time - sampleObj.StartTime)];
             else
                 samples = sampleObj.Samples;
 

@@ -15,9 +15,11 @@ namespace osu.Game.Scoring
         {
         }
 
+        protected override ArchiveDownloadRequest<IScoreInfo> CreateDownloadRequest(IScoreInfo score, bool minimiseDownload) => new DownloadReplayRequest(score);
+
         public override ArchiveDownloadRequest<IScoreInfo>? GetExistingDownload(IScoreInfo model)
             => CurrentDownloads.Find(r => r.Model.MatchesOnlineID(model));
 
-        public bool Download(IScoreInfo model) => Download(new DownloadReplayRequest(model), null);
+        public bool Download(IScoreInfo model) => Download(model, false, null);
     }
 }

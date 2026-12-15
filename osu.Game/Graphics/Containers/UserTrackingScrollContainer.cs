@@ -1,7 +1,6 @@
 ﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
-using System;
 using osu.Framework.Graphics;
 using osuTK;
 
@@ -9,7 +8,11 @@ namespace osu.Game.Graphics.Containers
 {
     public partial class UserTrackingScrollContainer : UserTrackingScrollContainer<Drawable>
     {
-        public UserTrackingScrollContainer(Direction direction = Direction.Vertical)
+        public UserTrackingScrollContainer()
+        {
+        }
+
+        public UserTrackingScrollContainer(Direction direction)
             : base(direction)
         {
         }
@@ -23,9 +26,11 @@ namespace osu.Game.Graphics.Containers
         /// </summary>
         public bool UserScrolling { get; private set; }
 
-        public event Action<double>? UserScrolledByAmount;
+        public UserTrackingScrollContainer()
+        {
+        }
 
-        public UserTrackingScrollContainer(Direction direction = Direction.Vertical)
+        public UserTrackingScrollContainer(Direction direction)
             : base(direction)
         {
         }
@@ -33,8 +38,6 @@ namespace osu.Game.Graphics.Containers
         protected override void OnUserScroll(double value, bool animated = true, double? distanceDecay = null)
         {
             UserScrolling = true;
-
-            UserScrolledByAmount?.Invoke(Math.Abs(Target - value));
             base.OnUserScroll(value, animated, distanceDecay);
         }
 
@@ -42,12 +45,6 @@ namespace osu.Game.Graphics.Containers
         {
             UserScrolling = false;
             base.ScrollIntoView(target, animated);
-        }
-
-        public new void ScrollTo(Drawable d, bool animated = true)
-        {
-            UserScrolling = false;
-            base.ScrollTo(d, animated);
         }
 
         protected override void ScrollToAbsolutePosition(Vector2 screenSpacePosition)

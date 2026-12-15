@@ -8,11 +8,11 @@ namespace osu.Game.Online.API.Requests
 {
     public class ClosePlaylistRequest : APIRequest
     {
-        public readonly long RoomId;
+        private readonly long roomId;
 
         public ClosePlaylistRequest(long roomId)
         {
-            RoomId = roomId;
+            this.roomId = roomId;
         }
 
         protected override WebRequest CreateWebRequest()
@@ -22,6 +22,6 @@ namespace osu.Game.Online.API.Requests
             return request;
         }
 
-        protected override string Target => $@"rooms/{RoomId}";
+        protected override string Target => $@"rooms/{roomId}";
     }
 }

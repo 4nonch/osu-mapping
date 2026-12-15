@@ -207,7 +207,7 @@ namespace osu.Game.Overlays.Profile.Header.Components
             }
         }
 
-        public partial class StatisticsPiece : CompositeDrawable
+        private partial class StatisticsPiece : CompositeDrawable
         {
             private readonly OsuSpriteText valueText;
 

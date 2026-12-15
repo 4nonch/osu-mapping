@@ -16,9 +16,6 @@ namespace osu.Game.Users
         [JsonProperty("description")]
         public string Description;
 
-        [JsonProperty("image")]
-        public string ImageName;
-
         [JsonProperty("image@2x_url")]
         public string ImageUrl;
 

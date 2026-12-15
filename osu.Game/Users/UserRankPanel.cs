@@ -193,7 +193,7 @@ namespace osu.Game.Users
                             new Drawable[]
                             {
                                 globalRankDisplay = new GlobalRankDisplay(),
-                                countryRankDisplay = new ProfileValueDisplay(ProfileValueDisplay.ValueSize.Large)
+                                countryRankDisplay = new ProfileValueDisplay(true)
                                 {
                                     Title = UsersStrings.ShowRankCountrySimple,
                                 }

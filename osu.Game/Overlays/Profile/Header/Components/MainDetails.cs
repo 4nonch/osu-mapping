@@ -68,7 +68,7 @@ namespace osu.Game.Overlays.Profile.Header.Components
                             {
                                 detailGlobalRank = new GlobalRankDisplay(),
                                 Empty(),
-                                detailCountryRank = new ProfileValueDisplay(ProfileValueDisplay.ValueSize.Large)
+                                detailCountryRank = new ProfileValueDisplay(true)
                                 {
                                     Title = UsersStrings.ShowRankCountrySimple,
                                 },

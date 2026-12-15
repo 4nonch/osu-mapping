@@ -23,7 +23,7 @@ namespace osu.Game.Online.Chat
     /// <summary>
     /// Display a chat channel in an isolated region.
     /// </summary>
-    public abstract partial class StandAloneChatDisplay : CompositeDrawable
+    public partial class StandAloneChatDisplay : CompositeDrawable
     {
         [Cached]
         public readonly Bindable<Channel?> Channel = new Bindable<Channel?>();
@@ -44,7 +44,7 @@ namespace osu.Game.Online.Chat
         /// Construct a new instance.
         /// </summary>
         /// <param name="postingTextBox">Whether a textbox for posting new messages should be displayed.</param>
-        protected StandAloneChatDisplay(bool postingTextBox = false)
+        public StandAloneChatDisplay(bool postingTextBox = false)
         {
             const float corner_radius = 10;
 
@@ -139,11 +139,14 @@ namespace osu.Game.Online.Chat
             {
                 // Chat text boxes are generally used in places where they retain focus, but shouldn't block interaction with other
                 // elements on the same screen.
-                switch (e.Key)
+                if (!HoldFocus)
                 {
-                    case Key.Up:
-                    case Key.Down:
-                        return false;
+                    switch (e.Key)
+                    {
+                        case Key.Up:
+                        case Key.Down:
+                            return false;
+                    }
                 }
 
                 return base.OnKeyDown(e);

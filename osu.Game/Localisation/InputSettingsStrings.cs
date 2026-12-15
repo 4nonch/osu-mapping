@@ -100,11 +100,6 @@ namespace osu.Game.Localisation
         /// </summary>
         public static LocalisableString ClearBindingButton => new TranslatableString(getKey(@"clear_binding_button"), @"Clear binding");
 
-        /// <summary>
-        /// "Cursor size will automatically scale based on circle size."
-        /// </summary>
-        public static LocalisableString AutoCursorSize => new TranslatableString(getKey(@"auto_cursor_size"), @"Cursor size will automatically scale based on circle size.");
-
-        private static string getKey(string key) => $@"{prefix}:{key}";
+        private static string getKey(string key) => $"{prefix}:{key}";
     }
 }

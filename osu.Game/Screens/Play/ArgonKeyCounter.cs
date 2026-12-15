@@ -22,14 +22,12 @@ namespace osu.Game.Screens.Play
         private UprightAspectMaintainingContainer uprightContainer = null!;
 
         // These values were taken from Figma
-        public const float LINE_HEIGHT = 6f;
-        public const float LABEL_FONT_SIZE = 15;
-        private const float count_font_size = 21;
+        private const float line_height = 3;
+        private const float name_font_size = 10;
+        private const float count_font_size = 14;
 
-        // Values from Figma didn't match visually
-        // So these were just eyeballed
-        public const float WIDTH = 52.5f;
-        public const float HEIGHT = 45;
+        // Make things look bigger without using Scale
+        private const float scale_factor = 1.5f;
 
         private const float indicator_press_offset = 4;
 
@@ -49,13 +47,13 @@ namespace osu.Game.Screens.Play
                 inputIndicator = new Circle
                 {
                     RelativeSizeAxes = Axes.X,
-                    Height = LINE_HEIGHT,
+                    Height = line_height * scale_factor,
                     Alpha = 0.5f
                 },
                 new Container
                 {
                     RelativeSizeAxes = Axes.Both,
-                    Padding = new MarginPadding { Top = LINE_HEIGHT + indicator_press_offset },
+                    Padding = new MarginPadding { Top = line_height * scale_factor + indicator_press_offset },
                     Children = new Drawable[]
                     {
                         uprightContainer = new UprightAspectMaintainingContainer
@@ -69,7 +67,7 @@ namespace osu.Game.Screens.Play
                                 {
                                     Anchor = Anchor.TopLeft,
                                     Origin = Anchor.TopLeft,
-                                    Font = OsuFont.Torus.With(size: LABEL_FONT_SIZE, weight: FontWeight.Bold),
+                                    Font = OsuFont.Torus.With(size: name_font_size * scale_factor, weight: FontWeight.Bold),
                                     Colour = colours.Blue0,
                                     Text = Trigger.Name
                                 },
@@ -77,7 +75,7 @@ namespace osu.Game.Screens.Play
                                 {
                                     Anchor = Anchor.BottomLeft,
                                     Origin = Anchor.BottomLeft,
-                                    Font = OsuFont.Torus.With(size: count_font_size, weight: FontWeight.Bold),
+                                    Font = OsuFont.Torus.With(size: count_font_size * scale_factor, weight: FontWeight.Bold),
                                 },
                             }
                         }
@@ -85,8 +83,10 @@ namespace osu.Game.Screens.Play
                 },
             };
 
-            Width = WIDTH;
-            Height = HEIGHT;
+            // Values from Figma didn't match visually
+            // So these were just eyeballed
+            Height = 30 * scale_factor;
+            Width = 35 * scale_factor;
         }
 
         protected override void LoadComplete()
