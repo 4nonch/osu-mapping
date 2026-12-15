@@ -20,7 +20,7 @@ namespace osu.Game.Database
         private const string manifest_filename = @"manifest.json";
         private const string files_linked_filename = @"files-linked.json";
         private const string settings_folder = @"settings";
-        private const string settings_applied_filename = @"settings-applied.json";
+        private const string settings_applied_filename = @"settings-applied";
 
         /// <summary>
         /// The staging folder.
@@ -114,8 +114,7 @@ namespace osu.Game.Database
         public OfficialSyncFilesLinked? LoadFilesLinked()
             => JsonConvert.DeserializeObject<OfficialSyncFilesLinked>(File.ReadAllText(FilesLinkedPath));
 
-        public void SaveSettingsApplied(OfficialSyncSettingsApplied applied)
-            => File.WriteAllText(SettingsAppliedPath, JsonConvert.SerializeObject(applied, Formatting.Indented));
+        public void SaveSettingsApplied() => File.WriteAllText(SettingsAppliedPath, string.Empty);
     }
 
     /// <summary>
@@ -139,14 +138,7 @@ namespace osu.Game.Database
     /// <param name="SettingsFiles">osu!mapping unofficial: the official settings files copied into <see cref="OfficialSyncStaging.SettingsPath"/>
     /// (<see cref="OfficialSyncSettings"/>), or <c>null</c> if the sync doesn't include the settings.</param>
     public record OfficialSyncManifest(string OfficialDataPath, ulong OfficialSchemaVersion, int ReferencedFileCount, DateTimeOffset PreparedAt,
-                                       IReadOnlyList<string>? SettingsFiles = null)
-    {
-        /// <summary>
-        /// Whether the sync replaces this client's settings too.
-        /// </summary>
-        [JsonIgnore]
-        public bool IncludesSettings => SettingsFiles != null;
-    }
+                                       IReadOnlyList<string>? SettingsFiles = null);
 
     /// <summary>
     /// How the official files got into this client's <c>files</c> folder (<see cref="OfficialSyncLinker"/>).
@@ -156,11 +148,4 @@ namespace osu.Game.Database
     /// <param name="Skipped">Already there with the same content.</param>
     /// <param name="LinkedAt">When linking finished.</param>
     public record OfficialSyncFilesLinked(int Linked, int Copied, int Skipped, DateTimeOffset LinkedAt);
-
-    /// <summary>
-    /// osu!mapping unofficial: which staged settings files were put in place (<see cref="OfficialSyncSettings.ApplyPending"/>).
-    /// </summary>
-    /// <param name="Files">The files put in place.</param>
-    /// <param name="AppliedAt">When.</param>
-    public record OfficialSyncSettingsApplied(IReadOnlyList<string> Files, DateTimeOffset AppliedAt);
 }

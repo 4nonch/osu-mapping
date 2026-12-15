@@ -194,7 +194,7 @@ namespace osu.Game.Tests.Database
             var staging = new OfficialSyncStaging(storage.GetFullPath("."));
 
             Assert.That(result.SettingsFiles, Is.Null);
-            Assert.That(staging.LoadManifest()!.IncludesSettings, Is.False);
+            Assert.That(staging.LoadManifest()!.SettingsFiles, Is.Null);
             Assert.That(Directory.Exists(staging.SettingsPath), Is.False);
 
             realm.Dispose();

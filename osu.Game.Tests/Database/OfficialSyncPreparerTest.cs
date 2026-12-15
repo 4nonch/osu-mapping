@@ -244,7 +244,7 @@ namespace osu.Game.Tests.Database
         });
 
         private OfficialSyncPreparationResult prepare(RealmAccess realm, CancellationToken cancellationToken = default)
-            => new OfficialSyncPreparer(new OfficialClientLocator(new[] { userStorage }, forkPath), realm, forkPath).Prepare(cancellationToken);
+            => new OfficialSyncPreparer(new OfficialClientLocator(new[] { userStorage }, forkPath), realm, forkPath).Prepare(cancellationToken: cancellationToken);
 
         private void assertNoStaging() => Assert.That(Directory.Exists(Path.Combine(forkPath, OfficialSyncStaging.FOLDER_NAME)), Is.False, "staging folder left behind");
 

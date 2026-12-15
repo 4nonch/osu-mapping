@@ -146,7 +146,7 @@ namespace osu.Game.Database
                 }
 
                 // Last: a start interrupted before this applies them again, which gives the same result.
-                staging.SaveSettingsApplied(new OfficialSyncSettingsApplied(applied, DateTimeOffset.Now));
+                staging.SaveSettingsApplied();
 
                 Logger.Log($"Settings of the official client applied: {string.Join(", ", applied)}.", LoggingTarget.Database);
                 return true;

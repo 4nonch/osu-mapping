@@ -48,15 +48,11 @@ namespace osu.Game.Database
         /// linked (<see cref="OfficialSyncLinker"/>); on any other result, cancellation or error,
         /// no staging folder is left (an earlier one is replaced or removed).
         /// Can be called again after <see cref="OfficialSyncPreparationStatus.CopyCheckFailed"/> (Retry).
-        /// The library only: this client's settings stay.
         /// </summary>
-        public OfficialSyncPreparationResult Prepare(CancellationToken cancellationToken = default) => Prepare(false, cancellationToken);
-
-        /// <inheritdoc cref="Prepare(CancellationToken)"/>
         /// <param name="includeSettings">osu!mapping unofficial: also copy the official settings files, to replace this client's
         /// (<see cref="OfficialSyncSettings"/>).</param>
         /// <param name="cancellationToken">Cancels the preparation; nothing is left behind.</param>
-        public OfficialSyncPreparationResult Prepare(bool includeSettings, CancellationToken cancellationToken = default)
+        public OfficialSyncPreparationResult Prepare(bool includeSettings = false, CancellationToken cancellationToken = default)
         {
             bool succeeded = false;
 
