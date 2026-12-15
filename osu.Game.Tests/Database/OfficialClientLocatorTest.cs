@@ -287,15 +287,6 @@ namespace osu.Game.Tests.Database
 
                 return 0;
             });
-
-            // Leave only the database, like a closed official client.
-            foreach (string entry in Directory.GetFileSystemEntries(folder).Where(e => Path.GetFileName(e) != OsuGameBase.CLIENT_DATABASE_FILENAME))
-            {
-                if (Directory.Exists(entry))
-                    Directory.Delete(entry, true);
-                else
-                    File.Delete(entry);
-            }
         }
 
         /// <summary>

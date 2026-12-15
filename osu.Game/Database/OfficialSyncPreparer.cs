@@ -148,8 +148,6 @@ namespace osu.Game.Database
                     missing);
             }
 
-            removeRealmAuxiliaryFiles();
-
             // 4. This client's own key bindings.
             var bindings = SaveForkKeyBindings(forkRealm);
             Staging.SaveKeyBindings(bindings);
@@ -261,23 +259,6 @@ namespace osu.Game.Database
         /// Same layout as <c>ModelExtensions.GetStoragePath</c>.
         /// </summary>
         private static string getStoragePath(string hash) => Path.Combine(hash.Remove(1), hash.Remove(2), hash);
-
-        /// <summary>
-        /// Opening the copy creates realm's lock and management files next to it. Only the database is kept.
-        /// </summary>
-        private void removeRealmAuxiliaryFiles()
-        {
-            foreach (string entry in Directory.GetFileSystemEntries(Staging.Path))
-            {
-                if (entry == Staging.DatabasePath)
-                    continue;
-
-                if (Directory.Exists(entry))
-                    Directory.Delete(entry, true);
-                else
-                    File.Delete(entry);
-            }
-        }
 
         private OfficialSyncPreparationResult checkFailed(OfficialInstall install, string error, ulong? officialVersion = null, IReadOnlyList<string>? missingFiles = null)
             => new OfficialSyncPreparationResult(OfficialSyncPreparationStatus.CopyCheckFailed, error, install, officialVersion, MissingFiles: missingFiles);

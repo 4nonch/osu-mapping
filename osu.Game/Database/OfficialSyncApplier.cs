@@ -184,7 +184,8 @@ namespace osu.Game.Database
         /// <summary>
         /// This client's database files in <paramref name="dataPath"/>: <c>client.realm</c>, the schema-versioned copies Debug builds use
         /// (<c>client_53.realm</c>), the "newer version" backup realm would otherwise recover over the new database
-        /// (<c>client_newer_version.realm</c>), and realm's lock, note and management files of each.
+        /// (<c>client_newer_version.realm</c>), and realm's note and management files of each. Lock files stay: realm reuses them, and its own
+        /// <c>DeleteRealm</c> leaves them too.
         /// Other backups (<c>client_…_corrupt.realm</c>) aren't opened by the game and stay.
         /// </summary>
         public static IEnumerable<string> GetDatabaseEntries(string dataPath)
@@ -192,7 +193,7 @@ namespace osu.Game.Database
             string name = Path.GetFileNameWithoutExtension(OsuGameBase.CLIENT_DATABASE_FILENAME);
             string extension = Path.GetExtension(OsuGameBase.CLIENT_DATABASE_FILENAME);
 
-            var database = new Regex($@"^{Regex.Escape(name)}(_[0-9]+|_newer_version)?{Regex.Escape(extension)}(\..+)?$");
+            var database = new Regex($@"^{Regex.Escape(name)}(_[0-9]+|_newer_version)?{Regex.Escape(extension)}(\.(?!lock$).+)?$");
 
             return Directory.EnumerateFileSystemEntries(dataPath)
                             .Where(e => database.IsMatch(Path.GetFileName(e)))

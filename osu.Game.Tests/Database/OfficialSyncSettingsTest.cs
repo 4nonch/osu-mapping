@@ -411,14 +411,6 @@ namespace osu.Game.Tests.Database
                     File.WriteAllText(path, hash);
                 }
             }
-
-            foreach (string entry in Directory.EnumerateFileSystemEntries(officialPath).Where(e => Path.GetFileName(e).StartsWith("client.realm.", StringComparison.Ordinal)))
-            {
-                if (Directory.Exists(entry))
-                    Directory.Delete(entry, true);
-                else
-                    File.Delete(entry);
-            }
         }
 
         private static List<string> snapshot(string folder) =>
