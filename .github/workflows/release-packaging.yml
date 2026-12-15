@@ -6,8 +6,9 @@
 # The release stays a draft until it's published in the browser; it's never marked pre-release,
 # because the in-game updater skips pre-releases.
 #
-# Windows and Linux create the draft. macOS runners are often scarce, so the macOS packages don't hold it up:
-# they're attached to the same draft when their job gets a runner (release-packaging-retry.yml re-runs it).
+# Windows and Linux create the draft as soon as they're built. macOS runners are often scarce, so macOS is a
+# separate job that doesn't hold the draft up: its zips are attached to the draft whenever it finishes
+# (release-packaging-retry.yml re-runs it when it got no runner).
 # Check that both macOS zips are there before publishing.
 name: Release packaging
 
@@ -51,51 +52,42 @@ jobs:
         include:
           - { name: Windows, os: windows-latest, rids: win-x64 }
           - { name: Linux, os: ubuntu-latest, rids: linux-x64 }
-          # Both Macs on one runner.
-          - { name: macOS, os: macos-latest, rids: osx-arm64 osx-x64 }
     timeout-minutes: 60
-    defaults:
-      run:
-        shell: bash
     steps:
       - name: Checkout
         uses: actions/checkout@v6
         with:
           ref: refs/tags/${{ env.TAG }}
 
-      - name: Install .NET 10.0.x
-        uses: actions/setup-dotnet@v5
+      - name: Package
+        uses: ./.github/actions/package
         with:
-          dotnet-version: "10.0.x"
+          name: ${{ matrix.name }}
+          rids: ${{ matrix.rids }}
+          tag: ${{ env.TAG }}
 
-      - name: Install vpk
-        run: |
-          # The packaging tool's version must match the Velopack library the game uses.
-          version=$(sed -n 's/.*"Velopack" Version="\([^"]*\)".*/\1/p' osu.Desktop/osu.Desktop.csproj)
-          dotnet tool install -g vpk --version "$version"
-
-      - name: Install squashfs-tools
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y squashfs-tools
+  # Its own job, not part of the matrix above, so the draft release doesn't wait for a Mac runner.
+  package-macos:
+    name: Package (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ env.TAG }}
 
       - name: Package
-        run: |
-          for rid in ${{ matrix.rids }}; do
-            .github/scripts/package.sh "$rid" "$TAG" packages
-          done
-
-      - name: Upload packages
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/package
         with:
-          name: packages-${{ matrix.name }}
-          path: packages/
-          if-no-files-found: error
+          name: macOS
+          rids: osx-arm64 osx-x64 # both Macs on one runner
+          tag: ${{ env.TAG }}
 
   release:
     name: Draft release
+    # Only Windows and Linux: macOS is attached by its own job below, whenever it's done.
     needs: package
-    # Windows and Linux are enough to create the draft; macOS is attached by its own job below.
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # create the release and upload its files
@@ -129,9 +121,8 @@ jobs:
 
   release-macos:
     name: Attach macOS packages
-    needs: [package, release]
-    # Runs (by default) only when every package job and the draft succeeded: after a failed macOS job,
-    # in the re-run that builds it.
+    needs: [package-macos, release]
+    # Runs once both the macOS packages and the draft exist: after a failed macOS job, in the re-run that builds it.
     runs-on: ubuntu-latest
     permissions:
       contents: write # upload files to the release
