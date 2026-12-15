@@ -5,9 +5,9 @@ name: Release packaging retry
 
 on:
   workflow_run:
-    # Only runs started by "Release packaging" itself. A run called from another workflow carries
-    # the caller's name: add that name here too.
-    workflows: ["Release packaging"]
+    # "Release packaging" started by itself or by hand, and the release button ("Release"), which calls it:
+    # a called run carries the caller's name. Another caller's name must be added here too.
+    workflows: ["Release packaging", "Release"]
     types: [completed]
 
 permissions:

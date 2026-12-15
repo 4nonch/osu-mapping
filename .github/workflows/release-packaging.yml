@@ -1,6 +1,6 @@
 # Builds the release packages of osu!mapping unofficial and attaches them to a draft GitHub release
 # (fork file; see MAPPING-WORKFLOW.md). Runs on a pushed release tag, by hand, or called by the
-# release workflow (a tag pushed with GITHUB_TOKEN doesn't trigger workflows by itself).
+# release workflow, release.yml (a tag pushed with GITHUB_TOKEN doesn't trigger workflows by itself).
 #
 # Release tags are the version itself: <official tag>-mapping.<n>, e.g. 2026.1117.0-lazer-mapping.1.
 # The release stays a draft until it's published in the browser; it's never marked pre-release,
@@ -25,6 +25,11 @@ on:
       tag:
         type: string
         required: true
+      notes:
+        description: "Notes of a new draft release (default: none)"
+        type: string
+        required: false
+        default: ""
 
 concurrency:
   group: release-packaging-${{ inputs.tag || github.ref_name }}
@@ -97,6 +102,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      NOTES: ${{ inputs.notes }}
     steps:
       - name: Download Windows and Linux packages
         uses: actions/download-artifact@v8
@@ -118,7 +124,7 @@ jobs:
             # A re-run: replace the files, leave the notes and the draft/published state alone.
             gh release upload "$TAG" packages/* --clobber
           else
-            gh release create "$TAG" packages/* --draft --verify-tag --title "$TAG" --notes ""
+            gh release create "$TAG" packages/* --draft --verify-tag --title "$TAG" --notes "$NOTES"
           fi
 
   release-macos:
