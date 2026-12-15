@@ -1,4 +1,4 @@
-# Updating to a new official release
+# Updating to a new official release, and releasing
 
 Merge every new official release into `master`. Never rebase or force-push `master`.
 
@@ -39,3 +39,13 @@ Before pushing:
 
 Then push, open a PR into `master`, and merge it with **"Create a merge commit"** (never squash or rebase).
 Afterwards: `git switch dev && git merge master`.
+
+## Making a release
+1. Merge `dev` into `master` by a PR.
+2. Actions → **Release** → **Run workflow** on `master` (**Only show the next version** for a dry run). It tags
+   `master` as `<official tag>-mapping.<n>` and attaches every package to a **draft** release; macOS may come later.
+   On a build error, fix it and **Re-run failed jobs**; don't press the button again.
+3. Edit the draft: paste the release notes (changes since `<previous-tag>`, downloads, official release, compare link),
+   leave **Set as a pre-release** unticked (the updater ignores pre-releases), **Publish release**.
+
+To take a release back: Edit → **Save as draft**.
