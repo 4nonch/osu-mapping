@@ -7,6 +7,11 @@
 #   official-update.sh merge <tag>    branch upstream/<tag> off master, merge the tag, write the PR or issue text
 #                                     (result: clean, conflicts, workflows or push-failed)
 #
+# master's history can contain upstream commits whose changes a later commit took out again
+# ("Official-release:" commit, see UPDATING.md). git would take them for merged, so the merge base
+# is always the newest -lazer tag in master. Usually git picks that tag anyway. The merge commit gets
+# the trailer "Official-release: <tag>": its tree is that release plus the fork's changes (release-version.sh).
+#
 # Env:
 #   BASE     branch to update (default: origin/master)
 #   PUSH     "true": push upstream/<tag> to origin after a clean merge (default: false)
@@ -95,10 +100,16 @@ cmd_merge() {
     git config merge.ours.driver true # keeps README.md and CONTRIBUTING.md (.gitattributes)
     git switch -q -C "$branch" "$BASE"
 
-    if ! git merge -q --no-edit -m "Merge official release $tag" "$tag"; then
+    local base tree
+    base=$(git tag --merged HEAD -l '*-lazer' --sort=-v:refname | sed -n 1p)
+    # Manual merge with the same base (merge-recursive takes it explicitly; the "ours" merge records the tag as parent).
+    local manual="git switch -c $branch origin/master
+git merge --no-ff --no-commit -s ours -m \"Merge official release $tag\" -m \"Official-release: $tag\" $tag
+git merge-recursive $base -- HEAD $tag"
+
+    if ! tree=$(git merge-tree --write-tree --name-only --no-messages --merge-base "$base" HEAD "$tag"); then
         local files
-        files=$(git diff --name-only --diff-filter=U)
-        git merge --abort
+        files=$(echo "$tree" | tail -n +2 | sed '/^$/d')
         out result conflicts
         out title "Update to $tag needs manual merge"
         {
@@ -108,13 +119,17 @@ cmd_merge() {
             echo "Conflicting files:"
             echo "$files" | sed 's/^/- `/; s/$/`/'
             echo
-            echo "Merge it locally as described in [UPDATING.md]($REPO_URL/blob/master/UPDATING.md)"
-            echo "(\`git switch -c $branch origin/master && git merge $tag\`), then push \`$branch\` and open the PR."
+            echo "Merge it locally as described in [UPDATING.md]($REPO_URL/blob/master/UPDATING.md), with \`$base\` as the merge base:"
+            echo '```'
+            echo "$manual"
+            echo '```'
+            echo "Then resolve the conflicts, \`git add\` them, \`git commit --no-edit\`, push \`$branch\` and open the PR."
             echo "[CONFLICTS.md]($REPO_URL/blob/master/CONFLICTS.md) says what the fork changed in each file."
         } >"$dir/body.md"
         out body "$dir/body.md"
         return
     fi
+    git reset -q --hard "$(git commit-tree "$tree" -p HEAD -p "$tag" -m "Merge official release $tag" -m "Official-release: $tag")"
 
     # GITHUB_TOKEN can't push commits that change workflow files.
     local workflows
@@ -130,9 +145,12 @@ cmd_merge() {
             echo "Changed workflows (A = added, M = modified, D = deleted):"
             echo "$workflows" | sed 's/^\([A-Z]\)[[:space:]]*/- \1 `/; s/$/`/'
             echo
-            echo "Merge it locally as described in [UPDATING.md]($REPO_URL/blob/master/UPDATING.md)"
-            echo "(\`git switch -c $branch origin/master && git merge $tag\`), then push \`$branch\` and open the PR."
-            echo "Added ppy workflows: disable them in the Actions tab after merging."
+            echo "Merge it locally as described in [UPDATING.md]($REPO_URL/blob/master/UPDATING.md), with \`$base\` as the merge base:"
+            echo '```'
+            echo "$manual"
+            echo "git commit --no-edit"
+            echo '```'
+            echo "Then push \`$branch\` and open the PR. Added ppy workflows: disable them in the Actions tab after merging."
             echo
             checks "$tag"
         } >"$dir/body.md"
