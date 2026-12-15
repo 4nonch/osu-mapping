@@ -378,9 +378,10 @@ namespace osu.Game.Tests.Database
         private static void assertNoStaging(Storage storage)
             => Assert.That(Directory.Exists(Path.Combine(storage.GetFullPath("."), OfficialSyncStaging.FOLDER_NAME)), Is.False, "staging folder left behind");
 
+        // Folders by path only: on Windows, their listed times can change right after their files are written.
         private static List<string> snapshot(string folder) =>
             new DirectoryInfo(folder).EnumerateFileSystemInfos("*", SearchOption.AllDirectories)
-                                     .Select(i => $"{i.FullName} {(i as FileInfo)?.Length} {i.LastWriteTimeUtc.Ticks}")
+                                     .Select(i => i is FileInfo f ? $"{f.FullName} {f.Length} {f.LastWriteTimeUtc.Ticks}" : i.FullName)
                                      .ToList();
 
         private record RealmFileHash(string Hash) : IFileInfo;

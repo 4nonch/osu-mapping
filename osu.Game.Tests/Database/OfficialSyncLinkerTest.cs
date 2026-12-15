@@ -326,9 +326,10 @@ namespace osu.Game.Tests.Database
 
         private string forkFilePath(string hash) => Path.Combine(forkFilesPath, new RealmFileHash(hash).GetStoragePath());
 
+        // Folders by path only: on Windows, their listed times can change right after their files are written.
         private static List<string> snapshot(string folder) =>
             new DirectoryInfo(folder).EnumerateFileSystemInfos("*", SearchOption.AllDirectories)
-                                     .Select(i => $"{i.FullName} {(i as FileInfo)?.Length} {i.LastWriteTimeUtc.Ticks}")
+                                     .Select(i => i is FileInfo f ? $"{f.FullName} {f.Length} {f.LastWriteTimeUtc.Ticks}" : i.FullName)
                                      .ToList();
 
         private record RealmFileHash(string Hash) : IFileInfo;
