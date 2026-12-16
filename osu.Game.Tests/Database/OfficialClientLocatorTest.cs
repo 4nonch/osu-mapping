@@ -214,7 +214,7 @@ namespace osu.Game.Tests.Database
             var report = inspect();
 
             Assert.That(report.HardLinksAvailable, Is.True);
-            Assert.That(HardLinkHelper.GetFileLinkCount(officialFile), Is.EqualTo(1), "test link was left behind");
+            Assert.That(FileLinkCount.Get(officialFile), Is.EqualTo(1), "test link was left behind");
             Assert.That(Directory.GetFileSystemEntries(forkPath), Is.Empty, "test link was left behind");
         }
 

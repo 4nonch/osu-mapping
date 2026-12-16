@@ -71,7 +71,7 @@ namespace osu.Game.Tests.Database
             foreach (string hash in hashes)
             {
                 Assert.That(File.ReadAllText(forkFilePath(hash)), Is.EqualTo(File.ReadAllText(officialFilePath(hash))));
-                Assert.That(HardLinkHelper.GetFileLinkCount(forkFilePath(hash)), Is.EqualTo(2), "a hard link, not a copy");
+                Assert.That(FileLinkCount.Get(forkFilePath(hash)), Is.EqualTo(2), "a hard link, not a copy");
             }
 
             var last = progress.Last();
@@ -121,7 +121,7 @@ namespace osu.Game.Tests.Database
             Assert.That(first.Status, Is.EqualTo(OfficialSyncLinkStatus.Done));
             Assert.That(first.Skipped, Is.EqualTo(1));
             Assert.That(first.Linked, Is.EqualTo(hashes.Count + 1));
-            Assert.That(HardLinkHelper.GetFileLinkCount(forkFilePath(copied)), Is.EqualTo(1), "the fork's own copy stays");
+            Assert.That(FileLinkCount.Get(forkFilePath(copied)), Is.EqualTo(1), "the fork's own copy stays");
             Assert.That(File.ReadAllText(forkFilePath(damaged)), Is.EqualTo("official content"));
 
             // Linking again (e.g. after a cancelled restart): everything is there already.
@@ -150,7 +150,7 @@ namespace osu.Game.Tests.Database
             foreach (string hash in hashes)
             {
                 Assert.That(File.ReadAllText(forkFilePath(hash)), Is.EqualTo(File.ReadAllText(officialFilePath(hash))));
-                Assert.That(HardLinkHelper.GetFileLinkCount(forkFilePath(hash)), Is.EqualTo(1), "a copy");
+                Assert.That(FileLinkCount.Get(forkFilePath(hash)), Is.EqualTo(1), "a copy");
             }
 
             Assert.That(new OfficialSyncStaging(forkPath).IsComplete, Is.True);
