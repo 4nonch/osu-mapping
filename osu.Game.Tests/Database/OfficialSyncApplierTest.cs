@@ -18,6 +18,7 @@ using osu.Game.Input.Bindings;
 using osu.Game.IO;
 using osu.Game.Models;
 using osu.Game.Rulesets;
+using osu.Game.Screens.Edit.ImportDifficulty;
 using FileInfo = System.IO.FileInfo;
 
 namespace osu.Game.Tests.Database
@@ -102,6 +103,22 @@ namespace osu.Game.Tests.Database
                 Assert.That(File.Exists(file), Is.False, $"{file} is still there");
 
             assertNoStaging(storage);
+        });
+
+        [Test]
+        public void TestPerBeatmapFilesDeleted() => RunTestWithRealm((realm, storage) =>
+        {
+            createOfficialLibrary(1);
+            var forkSet = Guid.NewGuid();
+            new MainDifficultyDesignations(storage).Set(forkSet, Guid.NewGuid());
+
+            prepare(realm, storage);
+            realm.Dispose();
+
+            restart(storage, out _).Dispose();
+
+            Assert.That(storage.Exists(MainDifficultyDesignations.FILENAME), Is.False);
+            Assert.That(new MainDifficultyDesignations(storage).Get(forkSet), Is.Null);
         });
 
         [Test]

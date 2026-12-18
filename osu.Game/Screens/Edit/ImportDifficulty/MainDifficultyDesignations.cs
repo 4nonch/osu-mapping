@@ -69,6 +69,24 @@ namespace osu.Game.Screens.Edit.ImportDifficulty
             }
         }
 
+        /// <summary>
+        /// Remove the designations of the sets with IDs <paramref name="setIDs"/>, such as deleted sets.
+        /// </summary>
+        public void RemoveSets(IEnumerable<Guid> setIDs)
+        {
+            lock (file_lock)
+            {
+                var designations = read();
+                int count = designations.Count;
+
+                foreach (var setID in setIDs)
+                    designations.Remove(setID);
+
+                if (designations.Count != count)
+                    write(designations);
+            }
+        }
+
         private Dictionary<Guid, Guid> read()
         {
             try

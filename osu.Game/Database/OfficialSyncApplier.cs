@@ -19,7 +19,7 @@ namespace osu.Game.Database
     /// <list type="number">
     /// <item><see cref="ApplyPending"/>, before this client opens its database: replaces the database with the staged copy.</item>
     /// <item><see cref="Finish"/>, right after the database is opened and before <c>RealmKeyBindingStore.Register</c>:
-    /// restores this client's own key bindings, removes stored files the new database doesn't use, and removes the staging folder.</item>
+    /// deletes this client's per-beatmap files (<see cref="LocalBeatmapFiles"/>), restores this client's own key bindings, removes stored files the new database doesn't use, and removes the staging folder.</item>
     /// </list>
     /// Nothing in the official folder is touched: the staged copy and this client's <c>files</c> folder are this client's own.
     /// </summary>
@@ -117,6 +117,9 @@ namespace osu.Game.Database
         {
             try
             {
+                // the per-beatmap choices were about the replaced library.
+                LocalBeatmapFiles.DeleteAll(storage);
+
                 int restored = RestoreForkKeyBindings(realm, Staging.LoadKeyBindings());
                 int removed = removeUnusedFiles(realm);
 

@@ -13,7 +13,7 @@ Disable official code rather than deleting files.
 | `osu.Desktop/Windows/WindowsAssociationManager.cs` | Own program IDs and registry key; no `osu://` / `osump://` links |
 | `osu.Desktop/osu.Desktop.csproj` | Title, product and assembly title: osu!mapping unofficial |
 | `osu.Game/OsuGame.cs` | Update notification opens the fork's release page; errors don't claim to be reported |
-| `osu.Game/OsuGameBase.cs` | `GAME_NAME`: osu!mapping unofficial; two lines around the database opening apply a prepared sync with the official client (`OfficialSyncApplier`) |
+| `osu.Game/OsuGameBase.cs` | `GAME_NAME`: osu!mapping unofficial; two lines around the database opening apply a prepared sync with the official client (`OfficialSyncApplier`); one line adds `LocalBeatmapFiles`, which removes a deleted set's entries from the fork's per-beatmap files |
 | `osu.Game/osu.Game.csproj` | ONNX Runtime package for Beat This! |
 | `osu.Game/Configuration/IntroSequence.cs` | `None` intro option |
 | `osu.Game/Configuration/OsuConfigManager.cs` | Settings: mania waveform, timeline hit object size and opacity, playback speed in timing mode |
