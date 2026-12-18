@@ -1,25 +1,28 @@
 # Adding a difficulty to a published map
 
-How to add a difficulty made in this fork to a map that's published on osu! and installed in the official client.
+## Before you start
+
+The osu! server only accepts the upload if:
+
+- you are the set's owner;
+- the map isn't ranked, approved, qualified or loved;
+- every difficulty has the same **artist, title, source, tags and creator** (you).
 
 ## Steps
 
-1. **Official client:** export the published map as `.osz`.
-2. **Fork:** import that `.osz` and open the map in the editor.
-3. **Fork:** add your difficulty:
-   - already charted in another map: **File → Import difficulty from another beatmap...** (a different song works too);
-   - not charted yet: **File → Create new difficulty**, which copies the map's timing.
-4. **Fork:** export the set as `.osz`.
-5. **Official client:** import it. The old copy of the set is replaced (sets with the same online ID are swapped on import).
+1. **Open the map in the fork.** If it isn't there, export it as `.osz` from the official client and import it.
+2. **Add the difficulty:**
+   - **File → Import difficulty from another beatmap...** (any song), or
+   - **File → Create new difficulty**.
+3. **Make the metadata match:**
+   - on an existing difficulty: **Setup → Metadata → Sync metadata with all difficulties**;
+   - on the new difficulty: set **Creator** to your username.
+4. **Move it to the official client:** **File → Export** the set as `.osz` and import it in the official client.
+5. **Upload from the official client:** open the map in the editor and use **File → Submit beatmap...** from a difficulty with objects.
 
-## Don't save the published difficulties
+## Different songs in one set
 
-Saving rewrites a difficulty's `.osu`, which changes its MD5. The official client finds ranked status and leaderboards by MD5, so a saved published difficulty shows as locally modified.
-
-Opening and test-playing them is fine. Saving your new difficulty rewrites only its own `.osu`. Importing and **Set as main difficulty** don't rewrite other difficulties, and export copies files unchanged.
-
-Don't use actions that apply changes to all difficulties: they rewrite the published ones too.
-
-## Shortcut for a single difficulty
-
-In the official client, open the map, use **File → Edit externally**, copy your `.osu` and the files it uses that the map doesn't have (e.g. its own audio or background) into the folder, and finish the edit. Use names not already in the folder and match them in the `.osu`. Nothing is renamed for you, so for keysounds and hitsounds use the steps above.
+- The set needs one artist and title for all songs, e.g. artist `Various Artists` and title `My Collection`.
+- Put every song's artist and title in tags, so searching for any of them finds the set.
+- Name each difficulty after its song (ASCII only, at most 80 characters).
+- **File → Set as main difficulty** picks the set's background.
