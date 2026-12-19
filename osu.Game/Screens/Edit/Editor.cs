@@ -307,9 +307,11 @@ namespace osu.Game.Screens.Edit
 
             if (canSave)
             {
-                changeHandler = new BeatmapEditorChangeHandler(editorBeatmap);
+                changeHandler = new BeatmapEditorChangeHandlerWithCommitHook(editorBeatmap);
                 dependencies.CacheAs<IEditorChangeHandler>(changeHandler);
             }
+
+            loadScrollSpeedKeeper();
 
             beatDivisor.SetArbitraryDivisor(editorBeatmap.BeatmapInfo.BeatDivisor);
             beatDivisor.BindValueChanged(divisor => editorBeatmap.BeatmapInfo.BeatDivisor = divisor.NewValue);
@@ -480,6 +482,7 @@ namespace osu.Game.Screens.Edit
                                             {
                                                 State = { BindTarget = editorAllowPlaybackSpeedInTimingMode },
                                             },
+                                            createKeepScrollSpeedMenuItem(),
                                         }
                                     }
                                 }

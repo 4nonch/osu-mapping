@@ -432,6 +432,11 @@ namespace osu.Game.Localisation
         public static LocalisableString AllowPlaybackSpeedInTimingMode => new TranslatableString(getKey(@"allow_playback_speed_in_timing_mode"), @"Allow playback speed adjustment in timing mode");
 
         /// <summary>
+        /// "Keep scroll speed on BPM changes (this difficulty)"
+        /// </summary>
+        public static LocalisableString KeepScrollSpeedOnBpmChanges => new TranslatableString(getKey(@"keep_scroll_speed_on_bpm_changes"), @"Keep scroll speed on BPM changes (this difficulty)");
+
+        /// <summary>
         /// "Hit object size"
         /// </summary>
         public static LocalisableString TimelineHitObjectSize => new TranslatableString(getKey(@"timeline_hit_object_size"), @"Hit object size");

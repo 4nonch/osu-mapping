@@ -13,7 +13,7 @@ Disable official code rather than deleting files.
 | `osu.Desktop/Windows/WindowsAssociationManager.cs` | Own program IDs and registry key; no `osu://` / `osump://` links |
 | `osu.Desktop/osu.Desktop.csproj` | Title, product and assembly title: osu!mapping unofficial |
 | `osu.Game/OsuGame.cs` | Update notification opens the fork's release page; errors don't claim to be reported |
-| `osu.Game/OsuGameBase.cs` | `GAME_NAME`: osu!mapping unofficial; two lines around the database opening apply a prepared sync with the official client (`OfficialSyncApplier`) |
+| `osu.Game/OsuGameBase.cs` | `GAME_NAME`: osu!mapping unofficial; two lines around the database opening apply a prepared sync with the official client (`OfficialSyncApplier`); one line adds `LocalBeatmapFiles`, which removes a deleted set's entries from the fork's per-beatmap files |
 | `osu.Game/osu.Game.csproj` | ONNX Runtime package for Beat This! |
 | `osu.Game/Configuration/IntroSequence.cs` | `None` intro option |
 | `osu.Game/Configuration/OsuConfigManager.cs` | Settings: mania waveform, timeline hit object size and opacity, playback speed in timing mode |
@@ -22,9 +22,9 @@ Disable official code rather than deleting files.
 | `osu.Game/Overlays/FirstRunSetupOverlay.cs` | One inserted call adds the first-run import from the official client (`AddOfficialImportStep`, in `FirstRunSetupOverlay_OfficialImport.cs`) |
 | `osu.Game/Overlays/Settings/Sections/MaintenanceSection.cs` | Adds the "Official osu!lazer client" subsection (sync button) |
 | `osu.Game/Overlays/Settings/Sections/General/UpdateSettings.cs` | Release stream dropdown hidden; "Check for updates" opens the update dialog |
-| `osu.Game/Localisation/EditorStrings.cs` | Strings for the new editor settings |
+| `osu.Game/Localisation/EditorStrings.cs` | Strings for the new editor settings and menu entries |
 | `osu.Game/Localisation/GlobalActionKeyBindingStrings.cs` | Names of the new editor actions |
-| `osu.Game/Screens/Edit/Editor.cs` | New menu entries and handling of the new actions |
+| `osu.Game/Screens/Edit/Editor.cs` | New menu entries and handling of the new actions; creates `BeatmapEditorChangeHandlerWithCommitHook` instead of `BeatmapEditorChangeHandler`, and one line adds the scroll speed keeper (`Editor.ScrollSpeed.cs`) |
 | `osu.Game/Screens/Edit/EditorBeatmap.cs` | Helpers: add a control point group, find the active group, clone timing points |
 | `osu.Game/Screens/Edit/Components/PlaybackControl.cs` | Playback speed hotkeys; speed change in timing mode |
 | `osu.Game/Screens/Edit/Compose/Components/Timeline/Timeline.cs` | Adds the clone and focus handlers |

@@ -211,6 +211,41 @@ namespace osu.Game.Tests.Editing
         });
 
         [Test]
+        public void TestDesignationDroppedWithDeletedSet()
+        {
+            Storage storage = null!;
+            Guid setID = default, otherSetID = default;
+
+            AddStep("track deleted sets", () =>
+            {
+                storage = LocalStorage.GetStorageForDirectory($"designations-{Guid.NewGuid()}");
+
+                Child = new DependencyProvidingContainer
+                {
+                    CachedDependencies = new (Type, object)[]
+                    {
+                        (typeof(RealmAccess), Realm),
+                        (typeof(Storage), storage),
+                    },
+                    Child = new LocalBeatmapFiles(),
+                };
+            });
+
+            AddStep("designate main difficulties", () =>
+            {
+                setID = importSet("A", "B");
+                otherSetID = importSet("C", "D");
+
+                MainDifficulty.Designate(beatmaps, Realm, new MainDifficultyDesignations(storage), getDifficulty(setID, "B"));
+                MainDifficulty.Designate(beatmaps, Realm, new MainDifficultyDesignations(storage), getDifficulty(otherSetID, "D"));
+            });
+
+            AddStep("delete set", () => beatmaps.Delete(getSet(setID)));
+            AddUntilStep("designation removed", () => new MainDifficultyDesignations(storage).Get(setID), () => Is.Null);
+            AddAssert("other set kept", () => new MainDifficultyDesignations(storage).Get(otherSetID), () => Is.Not.Null);
+        }
+
+        [Test]
         public void TestMainStaysFirstAfterImportingAndDeletingDifficulties() => AddStep("run test", () =>
         {
             Guid setID = importSet("A", "B", "C");
