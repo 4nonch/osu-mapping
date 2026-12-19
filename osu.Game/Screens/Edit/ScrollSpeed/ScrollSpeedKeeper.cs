@@ -10,226 +10,134 @@ using osu.Game.Beatmaps.ControlPoints;
 namespace osu.Game.Screens.Edit.ScrollSpeed
 {
     /// <summary>
-    /// Works out the effect point changes that keep every section's visible scroll speed after an edit,
-    /// the way mappers compensate BPM changes with green lines by hand.
+    /// Keeps osu!mania scroll speed on BPM changes. A red line without a green line, or with one at base BPM ÷ bar BPM,
+    /// is automatic and follows changes; any other value is manual and kept. On a base change, manual bars and lone green lines
+    /// are scaled by new base ÷ old base.
     /// </summary>
-    /// <remarks>
-    /// A bar is a group with a timing point; its green part is the effect point in the same group.
-    /// A bar's speed lasts until the next bar, and a bar without a green part runs at visible speed 1.
-    /// <list type="bullet">
-    /// <item>Every effect point that existed before the edit keeps its visible speed, measured with the BPM
-    /// at its old and new time and the old and new reference. An effect point whose scroll speed the edit itself
-    /// changed is left as the mapper set it.</item>
-    /// <item>A bar without an effect point that carried over a scroll speed other than 1 had a green part in the saved
-    /// map (a re-sync bar after loading), so it keeps its visible speed too, getting an effect point where needed.</item>
-    /// <item>A bar without a green part gets one at visible speed 1 where the scroll speed carried over from earlier
-    /// would give another speed. Checked are bars the edit added, moved or re-timed, bars whose green part the edit
-    /// removed, the first bar after every effect point the edit added or whose scroll speed changed,
-    /// and every bar when the reference changed.</item>
-    /// <item>Effect points the edit added are left as they are.</item>
-    /// <item>Scroll speeds are clamped to the range an effect point accepts; clamped times are reported.</item>
-    /// </list>
-    /// </remarks>
     public static class ScrollSpeedKeeper
     {
+        // for rounding only: the base comes from beat lengths rounded to 1e-3 ms.
+        private const double automatic_tolerance = 1e-4;
+
+        // Bar: the red line in the green line's group, null for a lone green line.
+        public record GreenLine(TimingControlPoint? Bar, double ScrollSpeed, bool Automatic);
+
         /// <summary>
-        /// Works out the changes for an edit.
+        /// Every green line at a commit, by instance (control points compare by value), so the next edit's changes can be told apart.
         /// </summary>
-        /// <param name="before">The control points before the edit.</param>
-        /// <param name="after">The beatmap after the edit.</param>
-        /// <param name="referenceAfter">The reference BPM after the edit.</param>
-        public static ScrollSpeedPlan Plan(ScrollSpeedSnapshot before, IBeatmap after, double referenceAfter)
+        public record State(double Base, IReadOnlyDictionary<EffectControlPoint, GreenLine> GreenLines);
+
+        public record Result(int ChangedGreenLines, IReadOnlyList<double> AddedGreenLineTimes, IReadOnlyList<double> ClampedTimes, double NewBase, bool BaseChanged);
+
+        /// <summary>
+        /// The BPM osu!mania measures scroll speed against: the most common one by duration, up to the last hit object.
+        /// </summary>
+        public static double BaseBpm(IBeatmap beatmap) => 60000 / beatmap.GetMostCommonBeatLength();
+
+        public static bool IsAutomatic(double scrollSpeed, double bpm, double baseBpm)
         {
-            var info = after.ControlPointInfo;
-            double oldReference = before.Reference;
-            bool referenceChanged = !VisibleScrollSpeed.AlmostEqual(oldReference, referenceAfter);
-            bool relevant = referenceChanged;
+            double automatic = clamp(baseBpm / bpm, out _);
+            return Math.Abs(scrollSpeed - automatic) <= automatic_tolerance * automatic;
+        }
 
-            var updates = new List<ScrollSpeedPlan.Change>();
-            var additions = new List<ScrollSpeedPlan.AddEffectPoint>();
-            var clampedTimes = new SortedSet<double>();
+        public static State Capture(IBeatmap beatmap, double baseBpm)
+        {
+            var greenLines = new Dictionary<EffectControlPoint, GreenLine>(ReferenceEqualityComparer.Instance);
 
-            var barsToCheck = new HashSet<TimingControlPoint>(ReferenceEqualityComparer.Instance);
-            var plannedScrollSpeeds = new Dictionary<EffectControlPoint, double>(ReferenceEqualityComparer.Instance);
-            var speedChangedAt = new List<double>();
-
-            int keptTimingPoints = 0;
-
-            foreach (var timingPoint in info.TimingPoints)
+            foreach (var group in beatmap.ControlPointInfo.Groups)
             {
-                if (before.TryGetState(timingPoint, out var state))
-                {
-                    keptTimingPoints++;
-                    if (state.Time == timingPoint.Time && state.BeatLength == timingPoint.BeatLength)
-                        continue;
-                }
+                if (point<EffectControlPoint>(group) is not EffectControlPoint greenLine)
+                    continue;
 
-                barsToCheck.Add(timingPoint);
-                relevant = true;
+                var bar = point<TimingControlPoint>(group);
+                greenLines[greenLine] = new GreenLine(bar, greenLine.ScrollSpeed, bar != null && IsAutomatic(greenLine.ScrollSpeed, bar.BPM, baseBpm));
             }
 
-            if (keptTimingPoints != before.TimingPoints.Count)
-                relevant = true;
-
-            int keptEffectPoints = 0;
-
-            foreach (var effectPoint in info.EffectPoints)
-            {
-                if (!before.TryGetState(effectPoint, out var state))
-                {
-                    speedChangedAt.Add(effectPoint.Time);
-                    relevant = true;
-                    continue;
-                }
-
-                keptEffectPoints++;
-
-                if (state.Time != effectPoint.Time)
-                    relevant = true;
-
-                if (state.ScrollSpeed != effectPoint.ScrollSpeed)
-                {
-                    // The mapper set this speed in this edit.
-                    speedChangedAt.Add(effectPoint.Time);
-                    relevant = true;
-                    continue;
-                }
-
-                double visible = VisibleScrollSpeed.Visible(state.ScrollSpeed, before.BpmAt(state.Time), oldReference);
-                double target = VisibleScrollSpeed.ScrollSpeedFor(visible, bpmAt(info, effectPoint.Time), referenceAfter);
-                double scrollSpeed = VisibleScrollSpeed.Clamp(target, out bool clamped);
-
-                if (clamped)
-                    clampedTimes.Add(effectPoint.Time);
-
-                if (VisibleScrollSpeed.AlmostEqual(scrollSpeed, effectPoint.ScrollSpeed))
-                    continue;
-
-                updates.Add(new ScrollSpeedPlan.UpdateScrollSpeed(effectPoint, effectPoint.Time, effectPoint.ScrollSpeed, scrollSpeed));
-                plannedScrollSpeeds[effectPoint] = scrollSpeed;
-                speedChangedAt.Add(effectPoint.Time);
-            }
-
-            if (keptEffectPoints != before.EffectPoints.Count)
-            {
-                relevant = true;
-
-                // A bar whose green part was removed runs at visible speed 1 again.
-                var kept = new HashSet<EffectControlPoint>(info.EffectPoints, ReferenceEqualityComparer.Instance);
-
-                foreach (var removed in before.EffectPoints.Where(e => !kept.Contains(e.Point)))
-                {
-                    var bar = info.GroupAt(removed.Time)?.ControlPoints.OfType<TimingControlPoint>().FirstOrDefault();
-                    if (bar != null)
-                        barsToCheck.Add(bar);
-                }
-            }
-
-            if (referenceChanged)
-                barsToCheck.UnionWith(info.TimingPoints);
-
-            // A speed set on a bar or a green line ends at the next bar.
-            foreach (double time in speedChangedAt)
-            {
-                var nextBar = info.TimingPointAfter(time);
-                if (nextBar != null)
-                    barsToCheck.Add(nextBar);
-            }
-
-            foreach (var bar in info.TimingPoints)
-            {
-                if (info.GroupAt(bar.Time)?.ControlPoints.Any(p => p is EffectControlPoint) == true)
-                    continue;
-
-                double targetVisible = 1;
-
-                if (before.TryGetState(bar, out var state) && hasImplicitGreenPart(before, state.Time))
-                    targetVisible = before.VisibleAt(state.Time);
-                else if (!barsToCheck.Contains(bar))
-                    continue;
-
-                double target = VisibleScrollSpeed.ScrollSpeedFor(targetVisible, bar.BPM, referenceAfter);
-                double scrollSpeed = VisibleScrollSpeed.Clamp(target, out bool clamped);
-
-                var (activeScrollSpeed, activeKiai) = activeEffectAt(info, bar.Time, plannedScrollSpeeds, additions);
-
-                if (VisibleScrollSpeed.AlmostEqual(scrollSpeed, activeScrollSpeed))
-                    continue;
-
-                if (clamped)
-                    clampedTimes.Add(bar.Time);
-
-                additions.Add(new ScrollSpeedPlan.AddEffectPoint(bar.Time, scrollSpeed, activeKiai));
-            }
-
-            return new ScrollSpeedPlan(updates.Concat(additions).ToArray(), clampedTimes.ToArray(), relevant, oldReference, referenceAfter);
+            return new State(baseBpm, greenLines);
         }
 
         /// <summary>
-        /// Works out the changes that move every section to a new reference BPM with the same visible speed.
+        /// Loading drops a green line equal to the previous one, so bars that carry a speed other than 1.0 (a green line in the file)
+        /// get it back explicitly, unless it's their automatic value. The encoded beatmap stays the same.
         /// </summary>
-        public static ScrollSpeedPlan PlanRebase(IBeatmap beatmap, double oldReference, double newReference)
-            => Plan(ScrollSpeedSnapshot.Capture(beatmap, oldReference), beatmap, newReference);
-
-        /// <summary>
-        /// Applies a plan made for <paramref name="beatmap"/>'s current control points.
-        /// </summary>
-        public static void Apply(IBeatmap beatmap, ScrollSpeedPlan plan)
+        public static void MakeGreenLinesExplicit(IBeatmap beatmap, double baseBpm)
         {
-            foreach (var change in plan.Changes)
+            foreach (var group in beatmap.ControlPointInfo.Groups.ToArray())
             {
-                switch (change)
-                {
-                    case ScrollSpeedPlan.UpdateScrollSpeed update:
-                        update.Point.ScrollSpeed = update.NewScrollSpeed;
-                        break;
+                var carried = beatmap.ControlPointInfo.EffectPointAt(group.Time);
 
-                    case ScrollSpeedPlan.AddEffectPoint add:
-                        beatmap.ControlPointInfo.Add(add.Time, new EffectControlPoint
-                        {
-                            ScrollSpeed = add.ScrollSpeed,
-                            KiaiMode = add.KiaiMode,
-                        });
-                        break;
+                if (point<TimingControlPoint>(group) is not TimingControlPoint bar || point<EffectControlPoint>(group) != null
+                    || carried.ScrollSpeed == EffectControlPoint.DEFAULT.ScrollSpeed || IsAutomatic(carried.ScrollSpeed, bar.BPM, baseBpm))
+                    continue;
 
-                    default:
-                        throw new ArgumentOutOfRangeException(nameof(plan), change, "Unknown scroll speed change");
-                }
+                // `ControlPointInfo.Add` would drop it as redundant.
+                group.Add(carried.DeepClone());
             }
         }
 
         /// <summary>
-        /// Whether a bar at <paramref name="time"/> without an effect point in its group had a green part before the edit.
-        /// It had one when the scroll speed it carried over wasn't 1: saving writes a green line there, and loading the map
-        /// again drops a green line equal to the previous one, which is how re-sync bars come back.
-        /// A bar whose own effect point the edit removed has no green part any more.
+        /// Applies the rule in place after an edit, compared with the state at the previous commit.
+        /// A bar or green line that's new, retimed onto another bar, or typed in keeps its value: it's automatic only if that value is.
         /// </summary>
-        private static bool hasImplicitGreenPart(ScrollSpeedSnapshot before, double time)
+        public static Result Keep(State before, IBeatmap beatmap, double newBase)
         {
-            if (before.EffectPoints.Any(e => e.Time == time))
-                return false;
+            var info = beatmap.ControlPointInfo;
+            bool baseChanged = !almostEqual(before.Base, newBase);
 
-            return !VisibleScrollSpeed.AlmostEqual(before.ScrollSpeedAt(time), EffectControlPoint.DEFAULT.ScrollSpeed);
+            int changed = 0;
+            var addedTimes = new List<double>();
+            var clampedTimes = new List<double>();
+
+            // in time order, so carried-over speeds include earlier changes.
+            foreach (var group in info.Groups.ToArray())
+            {
+                var bar = point<TimingControlPoint>(group);
+                var greenLine = point<EffectControlPoint>(group);
+
+                if (greenLine == null)
+                {
+                    var carried = info.EffectPointAt(group.Time);
+
+                    if (bar != null && !IsAutomatic(carried.ScrollSpeed, bar.BPM, newBase))
+                    {
+                        group.Add(new EffectControlPoint { ScrollSpeed = clamp(newBase / bar.BPM, out bool clamped), KiaiMode = carried.KiaiMode });
+                        addedTimes.Add(group.Time);
+                        count(clamped);
+                    }
+                }
+                else if (before.GreenLines.TryGetValue(greenLine, out var old) && ReferenceEquals(old.Bar, bar) && old.ScrollSpeed == greenLine.ScrollSpeed)
+                {
+                    // automatic: to its new automatic value; manual or lone: scaled with the base.
+                    double scrollSpeed = clamp(old.Automatic ? newBase / bar!.BPM : greenLine.ScrollSpeed * newBase / before.Base, out bool clamped);
+
+                    if (old.Automatic ? !IsAutomatic(greenLine.ScrollSpeed, bar!.BPM, newBase) : baseChanged && !almostEqual(scrollSpeed, greenLine.ScrollSpeed))
+                    {
+                        greenLine.ScrollSpeed = scrollSpeed;
+                        count(clamped);
+                    }
+                }
+
+                void count(bool clamped)
+                {
+                    changed++;
+                    if (clamped)
+                        clampedTimes.Add(group.Time);
+                }
+            }
+
+            return new Result(changed, addedTimes, clampedTimes, newBase, baseChanged);
         }
 
-        private static double bpmAt(ControlPointInfo info, double time) => info.TimingPointAt(time).BPM;
-
-        /// <summary>
-        /// The effect active at <paramref name="time"/>, with the plan so far applied.
-        /// <paramref name="additions"/> are in time order and none is later than <paramref name="time"/>.
-        /// </summary>
-        private static (double scrollSpeed, bool kiai) activeEffectAt(ControlPointInfo info, double time,
-                                                                      Dictionary<EffectControlPoint, double> plannedScrollSpeeds,
-                                                                      List<ScrollSpeedPlan.AddEffectPoint> additions)
+        private static double clamp(double scrollSpeed, out bool clamped)
         {
-            var existing = info.EffectPointAt(time);
-            var lastAddition = additions.LastOrDefault();
-
-            if (lastAddition != null && (ReferenceEquals(existing, EffectControlPoint.DEFAULT) || lastAddition.Time > existing.Time))
-                return (lastAddition.ScrollSpeed, lastAddition.KiaiMode);
-
-            double scrollSpeed = plannedScrollSpeeds.TryGetValue(existing, out double planned) ? planned : existing.ScrollSpeed;
-            return (scrollSpeed, existing.KiaiMode);
+            var range = EffectControlPoint.DEFAULT.ScrollSpeedBindable;
+            double result = Math.Clamp(scrollSpeed, range.MinValue, range.MaxValue);
+            clamped = result != scrollSpeed;
+            return result;
         }
+
+        private static bool almostEqual(double a, double b) => Math.Abs(a - b) <= 1e-6 * Math.Max(Math.Abs(a), Math.Abs(b));
+
+        private static T? point<T>(ControlPointGroup group) where T : ControlPoint => group.ControlPoints.OfType<T>().FirstOrDefault();
     }
 }

@@ -109,3 +109,8 @@ To add a difficulty to a published map, see [docs/adding-a-difficulty-to-a-publi
 ## Set the main difficulty
 
 **File → Set as main difficulty** makes the set show this difficulty's title and background, also after exporting.
+
+## Keep the osu!mania scroll speed on BPM changes
+
+**Timing → Keep scroll speed on BPM changes (this difficulty)** writes the green lines that keep every red line at 1.0x, and updates them when BPMs change.
+A green line with any other value is yours and is kept; remove it to go back to 1.0x. osu!mania only, off by default, and the map stays an ordinary map.

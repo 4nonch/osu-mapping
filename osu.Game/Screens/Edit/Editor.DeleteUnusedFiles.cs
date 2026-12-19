@@ -15,6 +15,7 @@ namespace osu.Game.Screens.Edit
         {
             DifficultyDeleter.Delete(beatmapManager, realm, difficulty);
             removeMainDifficultyDesignation(difficulty);
+            removeScrollSpeedKeeping(difficulty);
         }
     }
 }

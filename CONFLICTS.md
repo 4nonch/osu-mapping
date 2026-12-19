@@ -22,9 +22,9 @@ Disable official code rather than deleting files.
 | `osu.Game/Overlays/FirstRunSetupOverlay.cs` | One inserted call adds the first-run import from the official client (`AddOfficialImportStep`, in `FirstRunSetupOverlay_OfficialImport.cs`) |
 | `osu.Game/Overlays/Settings/Sections/MaintenanceSection.cs` | Adds the "Official osu!lazer client" subsection (sync button) |
 | `osu.Game/Overlays/Settings/Sections/General/UpdateSettings.cs` | Release stream dropdown hidden; "Check for updates" opens the update dialog |
-| `osu.Game/Localisation/EditorStrings.cs` | Strings for the new editor settings |
+| `osu.Game/Localisation/EditorStrings.cs` | Strings for the new editor settings and menu entries |
 | `osu.Game/Localisation/GlobalActionKeyBindingStrings.cs` | Names of the new editor actions |
-| `osu.Game/Screens/Edit/Editor.cs` | New menu entries and handling of the new actions |
+| `osu.Game/Screens/Edit/Editor.cs` | New menu entries and handling of the new actions; creates `BeatmapEditorChangeHandlerWithCommitHook` instead of `BeatmapEditorChangeHandler`, and one line adds the scroll speed keeper (`Editor.ScrollSpeed.cs`) |
 | `osu.Game/Screens/Edit/EditorBeatmap.cs` | Helpers: add a control point group, find the active group, clone timing points |
 | `osu.Game/Screens/Edit/Components/PlaybackControl.cs` | Playback speed hotkeys; speed change in timing mode |
 | `osu.Game/Screens/Edit/Compose/Components/Timeline/Timeline.cs` | Adds the clone and focus handlers |

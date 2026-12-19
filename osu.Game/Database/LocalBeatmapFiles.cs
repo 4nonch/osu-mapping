@@ -10,6 +10,7 @@ using osu.Framework.Logging;
 using osu.Framework.Platform;
 using osu.Game.Beatmaps;
 using osu.Game.Screens.Edit.ImportDifficulty;
+using osu.Game.Screens.Edit.ScrollSpeed;
 using Realms;
 
 namespace osu.Game.Database
@@ -34,6 +35,7 @@ namespace osu.Game.Database
         public static readonly IReadOnlyList<string> FILENAMES = new[]
         {
             MainDifficultyDesignations.FILENAME,
+            ScrollSpeedKeepingMaps.FILENAME,
         };
 
         [Resolved]
@@ -81,6 +83,7 @@ namespace osu.Game.Database
         private static void removeSets(Storage storage, IReadOnlyCollection<BeatmapSetInfo> sets)
         {
             new MainDifficultyDesignations(storage).RemoveSets(sets.Select(s => s.ID));
+            new ScrollSpeedKeepingMaps(storage).RemoveSets(sets.Select(s => s.ID));
         }
 
         protected override void Dispose(bool isDisposing)

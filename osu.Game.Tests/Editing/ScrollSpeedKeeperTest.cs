@@ -2,502 +2,463 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 using NUnit.Framework;
+using osu.Framework.Testing;
 using osu.Game.Beatmaps;
 using osu.Game.Beatmaps.ControlPoints;
 using osu.Game.Beatmaps.Formats;
+using osu.Game.Database;
 using osu.Game.IO;
 using osu.Game.Rulesets.Mania;
 using osu.Game.Rulesets.Mania.Beatmaps;
 using osu.Game.Rulesets.Mania.Objects;
+using osu.Game.Screens.Edit;
 using osu.Game.Screens.Edit.ScrollSpeed;
 
 namespace osu.Game.Tests.Editing
 {
+    /// <summary>
+    /// Keeping the scroll speed on BPM changes, through the editor's commit point: the rule, undo steps, the switch and its store.
+    /// </summary>
     [TestFixture]
     public class ScrollSpeedKeeperTest
     {
         private const double tolerance = 1e-9;
 
-        // Bars of a map with sections at 276, 188 and 138 BPM, compensated by hand to the most common BPM, 276.
+        // 276 / 188 / 138 BPM, base 276. The 188 bar is compensated by hand (1.47, not 276/188): manual.
         private const double bar_276 = 0;
+        private const double lone = 30000;
         private const double bar_188 = 46538;
         private const double bar_138 = 68240;
         private const double bar_138_resync = 82503;
         private const double bar_276_again = 90000;
         private const double last_note = 200000;
 
-        private readonly IScrollSpeedReference reference = new MostCommonBpmReference();
+        private EditorBeatmap beatmap = null!;
+        private BeatmapEditorChangeHandlerWithCommitHook handler = null!;
+        private ScrollSpeedKeeperComponent keeper = null!;
+        private ControlPointInfo info = null!;
+        private readonly List<ScrollSpeedKeeper.Result> kept = new List<ScrollSpeedKeeper.Result>();
+        private string startState = string.Empty;
 
-        private ManiaBeatmap beatmap = null!;
-
-        private ControlPointInfo info => beatmap.ControlPointInfo;
+        private double baseBpm => ScrollSpeedKeeper.BaseBpm(beatmap);
 
         [SetUp]
         public void SetUp()
         {
-            beatmap = createBeatmap();
-
-            addBar(bar_276, 276);
-            addBar(bar_188, 188, 1.47);
-            addBar(bar_138, 138, 2.0);
-            // Loading a map drops a green line equal to the previous one, so this re-sync bar has no effect point.
-            addBar(bar_138_resync, 138);
-            addBar(bar_276_again, 276, 1.0);
-
-            addNote(1000);
-            addNote(last_note);
-
-            Assert.That(reference.GetReference(beatmap), Is.EqualTo(276).Within(tolerance));
-            Assert.That(effectAt(bar_138_resync), Is.Null);
-        }
-
-        #region Expected outcomes
-
-        [Test]
-        public void TestBpmChangeKeepsGreenPart()
-        {
-            var plan = edit(() => setBpm(bar_188, 190));
-
-            Assert.That(effectAt(bar_188)!.ScrollSpeed, Is.EqualTo(1.47 * 188 / 190).Within(tolerance));
-            Assert.That(visibleAt(bar_188), Is.EqualTo(1.47 * 188 / 276).Within(tolerance));
-            Assert.That(plan.Changes, Has.Count.EqualTo(1));
-        }
-
-        [Test]
-        public void TestClonedBarRetimed()
-        {
-            var plan = edit(() => cloneGroup(bar_188, 60000));
-            Assert.That(plan.IsEmpty, Is.True, "a cloned green part is left as it is");
-            Assert.That(plan.HasRelevantChanges, Is.True);
-
-            edit(() => setBpm(60000, 276));
-
-            Assert.That(effectAt(60000)!.ScrollSpeed, Is.EqualTo(1.47 * 188 / 276).Within(tolerance));
-            Assert.That(visibleAt(60000), Is.EqualTo(1.47 * 188 / 276).Within(tolerance));
-        }
-
-        [Test]
-        public void TestTimingTickedOnLoneGreenLine()
-        {
-            double slowDown = scrollSpeedFor(0.5, 188);
-            info.Add(50000, new EffectControlPoint { ScrollSpeed = slowDown });
-
-            var plan = edit(() => info.GroupAt(50000).Add(new TimingControlPoint { BeatLength = info.TimingPointAt(50000).BeatLength }));
-            Assert.That(plan.IsEmpty, Is.True, "the lone green line became the bar's green part");
-
-            edit(() => setBpm(50000, 200));
-
-            Assert.That(effectAt(50000)!.ScrollSpeed, Is.EqualTo(slowDown * 188 / 200).Within(tolerance));
-            Assert.That(visibleAt(50000), Is.EqualTo(0.5).Within(tolerance));
-        }
-
-        [Test]
-        public void TestNewBarInsideSlowDownStartsAtTargetSpeed()
-        {
-            var plan = edit(() => effectAt(bar_188)!.ScrollSpeed = scrollSpeedFor(0.5, 188));
-            Assert.That(plan.IsEmpty, Is.True, "the next bar has its own green part");
-
-            plan = edit(() => addBar(55000, 188));
-
-            Assert.That(plan.Changes.Single(), Is.InstanceOf<ScrollSpeedPlan.AddEffectPoint>());
-            Assert.That(effectAt(55000)!.ScrollSpeed, Is.EqualTo(276.0 / 188).Within(tolerance));
-            Assert.That(visibleAt(50000), Is.EqualTo(0.5).Within(tolerance));
-            Assert.That(visibleAt(55000), Is.EqualTo(1).Within(tolerance));
-        }
-
-        [Test]
-        public void TestClonedBarInsideSlowDownKeepsIt()
-        {
-            edit(() => effectAt(bar_188)!.ScrollSpeed = scrollSpeedFor(0.5, 188));
-
-            var plan = edit(() => cloneGroup(bar_188, 55000));
-
-            Assert.That(plan.IsEmpty, Is.True);
-            Assert.That(visibleAt(55000), Is.EqualTo(0.5).Within(tolerance));
-        }
-
-        [Test]
-        public void TestDeleteBarWithGreenPart()
-        {
-            double visibleOfPreviousBar = visibleAt(bar_188);
-            double visibleOfResync = visibleAt(bar_138_resync);
-
-            var plan = edit(() => info.RemoveGroup(info.GroupAt(bar_138)));
-
-            Assert.That(visibleAt(70000), Is.EqualTo(visibleOfPreviousBar).Within(tolerance), "the segment belongs to the previous bar");
-            Assert.That(info.EffectPoints.Any(e => e.Time > bar_188 && e.Time < bar_138_resync), Is.False);
-
-            // The re-sync bar had its own green line in the saved map, carried over from the deleted bar. It keeps its speed.
-            var add = (ScrollSpeedPlan.AddEffectPoint)plan.Changes.Single();
-            Assert.That(add.Time, Is.EqualTo(bar_138_resync));
-            Assert.That(add.ScrollSpeed, Is.EqualTo(2.0).Within(tolerance));
-            Assert.That(visibleAt(bar_138_resync), Is.EqualTo(visibleOfResync).Within(tolerance));
-        }
-
-        [Test]
-        public void TestUntickTiming()
-        {
-            var group = info.GroupAt(bar_138);
-
-            edit(() => group.Remove(group.ControlPoints.OfType<TimingControlPoint>().Single()));
-
-            Assert.That(effectAt(bar_138)!.ScrollSpeed, Is.EqualTo(2.0 * 138 / 188).Within(tolerance));
-            Assert.That(visibleAt(bar_138), Is.EqualTo(1).Within(tolerance));
-            Assert.That(visibleAt(bar_138_resync), Is.EqualTo(1).Within(tolerance));
-        }
-
-        [Test]
-        public void TestNudgeAddsNothing()
-        {
-            var effect = effectAt(bar_188);
-
-            var plan = edit(() => moveGroup(bar_188, bar_188 + 1));
-
-            Assert.That(plan.IsEmpty, Is.True);
-            Assert.That(plan.HasRelevantChanges, Is.True);
-            Assert.That(effectAt(bar_188 + 1), Is.SameAs(effect), "moving a group keeps its point instances");
-        }
-
-        [Test]
-        public void TestRetimeBaseSections()
-        {
-            var plan = edit(() =>
+            start(b =>
             {
-                setBpm(bar_276, 240);
-                setBpm(bar_276_again, 240);
+                addBar(bar_276, 276);
+                addBar(bar_188, 188, 1.47);
+                addBar(bar_138, 138, 2.0);
+                // loading drops a green line equal to the previous one.
+                addBar(bar_138_resync, 138);
+                addBar(bar_276_again, 276, 1.0);
+                addLone(lone, 0.7);
+                b.HitObjects.Add(note(1000));
+                b.HitObjects.Add(note(last_note));
             });
 
-            Assert.That(plan.ReferenceChanged, Is.True);
-            Assert.That(reference.GetReference(beatmap), Is.EqualTo(240).Within(tolerance));
-            Assert.That(effectAt(bar_276), Is.Null);
-            Assert.That(effectAt(bar_276_again)!.ScrollSpeed, Is.EqualTo(1));
-            Assert.That(effectAt(bar_188)!.ScrollSpeed, Is.EqualTo(1.47 * 240 / 276).Within(tolerance));
-            Assert.That(effectAt(bar_138)!.ScrollSpeed, Is.EqualTo(240.0 / 138).Within(tolerance));
-            Assert.That(effectAt(bar_138_resync), Is.Null, "the re-sync bar carries the rescaled speed over");
+            Assert.That(baseBpm, Is.EqualTo(276).Within(tolerance));
         }
 
         [Test]
-        public void TestRedLinesReplaced()
+        public void TestLoadedMapChangesNothing()
         {
-            double[] barTimes = info.TimingPoints.Select(t => t.Time).ToArray();
-            double[] greenTimes = info.EffectPoints.Select(e => e.Time).ToArray();
-            var visibleBefore = greenTimes.ToDictionary(t => t, visibleAt);
+            Assert.That(greenLine(bar_276), Is.Null, "carries 1.0, its automatic value");
+            Assert.That(greenLine(bar_138_resync), Is.Null, "carries 2.0, its automatic value");
+            Assert.That(edit(() => { }), Is.Null);
 
-            // Like "Detect timing": every red line replaced by one with a slightly different time and BPM.
-            edit(() =>
+            keeper.Enabled.Value = false;
+            keeper.SwitchOn();
+            Assert.That(handler.CanUndo.Value, Is.False, "switching on with nothing to change is no undo step");
+        }
+
+        [Test]
+        public void TestEveryCommitPathIsOneUndoStep()
+        {
+            // like the timing screen's scroll speed slider, which saves when its effect point changes (undo replaces the instance).
+            greenLine(bar_138)!.ScrollSpeedBindable.BindValueChanged(_ => handler.SaveState());
+
+            // SaveState, a transaction on the beatmap, and one on the change handler (the timing screen's group time change).
+            foreach (var (begin, end) in new (Action, Action)[] { (() => { }, beatmap.SaveState), (beatmap.BeginChange, beatmap.EndChange), (handler.BeginChange, handler.EndChange) })
             {
-                foreach (var timingPoint in info.TimingPoints.ToArray())
-                {
-                    var group = info.GroupAt(timingPoint.Time);
-                    group.Remove(timingPoint);
-                    if (group.ControlPoints.Count == 0)
-                        info.RemoveGroup(group);
+                begin();
+                setBpm(bar_138, 140);
+                end();
 
-                    info.Add(timingPoint.Time + 5, new TimingControlPoint { BeatLength = timingPoint.BeatLength / 1.01 });
-                }
-            });
-
-            Assert.That(reference.GetReference(beatmap), Is.EqualTo(276 * 1.01).Within(1e-2));
-
-            // The base is rounded (to 1e-3 ms of beat length), so the BPM ratios change by less than the keeper's tolerance,
-            // and such tiny changes are left alone.
-            foreach (double time in greenTimes)
-                Assert.That(visibleAt(time), Is.EqualTo(visibleBefore[time]).Within(VisibleScrollSpeed.RELATIVE_TOLERANCE * 10), $"green line at {time} keeps its speed");
-
-            foreach (double time in barTimes)
-                Assert.That(visibleAt(time + 5), Is.EqualTo(1).Within(VisibleScrollSpeed.RELATIVE_TOLERANCE * 10), $"new bar at {time + 5} runs at target speed");
+                Assert.That(greenLine(bar_138)!.ScrollSpeed, Is.EqualTo(276.0 / 140).Within(tolerance));
+                Assert.That(greenLine(bar_138_resync)!.ScrollSpeed, Is.EqualTo(2.0), "other bars unchanged");
+                assertOneUndoStepBackToStart();
+            }
         }
 
         [Test]
-        public void TestPlacingNotesFlipsBase()
+        public void TestManualBarKeepsValueOnBpmChange()
         {
-            beatmap = createBeatmap();
-            addBar(0, 276);
-            addBar(100000, 188, 276.0 / 188);
-            addBar(120000, 138, 2.0);
-            addNote(1000);
-            addNote(150000);
-
-            Assert.That(reference.GetReference(beatmap), Is.EqualTo(276).Within(tolerance));
-
-            var plan = edit(() => addNote(400000));
-
-            Assert.That(plan.ReferenceChanged, Is.True);
-            Assert.That(reference.GetReference(beatmap), Is.EqualTo(138).Within(tolerance));
-            Assert.That(effectAt(0)!.ScrollSpeed, Is.EqualTo(0.5).Within(tolerance));
-            Assert.That(effectAt(100000)!.ScrollSpeed, Is.EqualTo(138.0 / 188).Within(tolerance));
-            Assert.That(effectAt(120000)!.ScrollSpeed, Is.EqualTo(1).Within(tolerance));
-
-            foreach (double time in new double[] { 0, 100000, 120000, 300000 })
-                Assert.That(visibleAt(time), Is.EqualTo(1).Within(tolerance));
-        }
-
-        #endregion
-
-        [Test]
-        public void TestBarWithoutGreenPartRetimed()
-        {
-            addBar(150000, 276);
-
-            edit(() => setBpm(150000, 300));
-
-            // 276 is no longer the fastest BPM, so the base is the rounded beat length's BPM, not exactly 276.
-            Assert.That(effectAt(150000)!.ScrollSpeed, Is.EqualTo(reference.GetReference(beatmap) / 300).Within(tolerance));
-            Assert.That(visibleAt(150000), Is.EqualTo(1).Within(tolerance));
+            edit(() => setBpm(bar_188, 190));
+            Assert.That(greenLine(bar_188)!.ScrollSpeed, Is.EqualTo(1.47));
         }
 
         [Test]
-        public void TestFirstBarRetimed()
+        public void TestAutomaticBarFollowsMove()
         {
-            var plan = edit(() => setBpm(bar_276, 250));
+            Assert.That(edit(() => moveGroup(bar_138, bar_138 + 1)), Is.Null);
 
-            Assert.That(plan.ReferenceChanged, Is.False);
-            Assert.That(effectAt(bar_276)!.ScrollSpeed, Is.EqualTo(276.0 / 250).Within(tolerance));
-            Assert.That(visibleAt(bar_276), Is.EqualTo(1).Within(tolerance));
+            edit(() => setBpm(bar_138 + 1, 140));
+            Assert.That(greenLine(bar_138 + 1)!.ScrollSpeed, Is.EqualTo(276.0 / 140).Within(tolerance), "still automatic");
         }
 
         [Test]
-        public void TestSlowDownKeptOnBpmChanges()
+        public void TestRemovingGreenLineMakesBarAutomatic()
         {
-            edit(() => effectAt(bar_188)!.ScrollSpeed = scrollSpeedFor(0.5, 188));
+            edit(() => info.GroupAt(bar_188).Remove(greenLine(bar_188)!));
+            Assert.That(greenLine(bar_188)!.ScrollSpeed, Is.EqualTo(276.0 / 188).Within(tolerance));
 
             edit(() => setBpm(bar_188, 190));
-            Assert.That(visibleAt(bar_188), Is.EqualTo(0.5).Within(tolerance), "own BPM changed");
-
-            edit(() => setBpm(bar_276, 250));
-            Assert.That(visibleAt(bar_188), Is.EqualTo(0.5).Within(tolerance), "previous bar's BPM changed");
+            Assert.That(greenLine(bar_188)!.ScrollSpeed, Is.EqualTo(276.0 / 190).Within(tolerance));
         }
 
         [Test]
-        public void TestSlowDownEndsAtNextBar()
+        public void TestTypedValueMakesBarManual()
         {
-            addBar(150000, 276);
+            edit(() => greenLine(bar_138)!.ScrollSpeed = 1.0);
+            Assert.That(greenLine(bar_138)!.ScrollSpeed, Is.EqualTo(1.0));
+            Assert.That(greenLine(bar_138_resync)!.ScrollSpeed, Is.EqualTo(2.0), "the slow-down ends at the next bar");
 
-            var plan = edit(() => effectAt(bar_276_again)!.ScrollSpeed = 0.5);
-
-            var add = (ScrollSpeedPlan.AddEffectPoint)plan.Changes.Single();
-            Assert.That(add.Time, Is.EqualTo(150000));
-            Assert.That(visibleAt(100000), Is.EqualTo(0.5).Within(tolerance));
-            Assert.That(visibleAt(150000), Is.EqualTo(1).Within(tolerance));
-        }
-
-        [Test]
-        public void TestSlowDownEndsAtResyncBar()
-        {
-            edit(() => effectAt(bar_138)!.ScrollSpeed = scrollSpeedFor(0.5, 138));
-
-            Assert.That(visibleAt(bar_138), Is.EqualTo(0.5).Within(tolerance));
-            Assert.That(effectAt(bar_138_resync)!.ScrollSpeed, Is.EqualTo(2.0).Within(tolerance));
-            Assert.That(visibleAt(bar_138_resync), Is.EqualTo(1).Within(tolerance));
-        }
-
-        [Test]
-        public void TestNewKiaiIsCopied()
-        {
-            effectAt(bar_276_again)!.KiaiMode = true;
-
-            edit(() => addBar(150000, 300));
-
-            Assert.That(effectAt(150000)!.KiaiMode, Is.True);
-        }
-
-        [Test]
-        public void TestClampedWhenBarIsTooSlow()
-        {
-            var plan = edit(() => addBar(150000, 20));
-
-            Assert.That(276.0 / 20, Is.GreaterThan(VisibleScrollSpeed.MaxScrollSpeed));
-            Assert.That(effectAt(150000)!.ScrollSpeed, Is.EqualTo(VisibleScrollSpeed.MaxScrollSpeed));
-            Assert.That(plan.ClampedTimes, Is.EqualTo(new double[] { 150000 }));
-        }
-
-        [Test]
-        public void TestTimingEditFlipsBase()
-        {
-            var plan = edit(() => setBpm(bar_276_again, 138));
-
-            Assert.That(plan.ReferenceChanged, Is.True);
-            Assert.That(reference.GetReference(beatmap), Is.EqualTo(138).Within(tolerance));
-            Assert.That(effectAt(bar_276)!.ScrollSpeed, Is.EqualTo(0.5).Within(tolerance));
-            Assert.That(effectAt(bar_188)!.ScrollSpeed, Is.EqualTo(1.47 * 138 / 276).Within(tolerance));
-            Assert.That(effectAt(bar_138)!.ScrollSpeed, Is.EqualTo(1).Within(tolerance));
-            Assert.That(effectAt(bar_276_again)!.ScrollSpeed, Is.EqualTo(1).Within(tolerance));
-        }
-
-        [Test]
-        public void TestRebaseTo138()
-        {
-            double[] times = { bar_276, 20000, bar_188, 50000, bar_138, bar_138_resync, 85000, bar_276_again, 150000 };
-            var visibleBefore = times.ToDictionary(t => t, visibleAt);
-
-            var plan = ScrollSpeedKeeper.PlanRebase(beatmap, 276, 138);
-            ScrollSpeedKeeper.Apply(beatmap, plan);
-
-            Assert.That(effectAt(bar_276)!.ScrollSpeed, Is.EqualTo(0.5).Within(tolerance));
-            Assert.That(effectAt(bar_188)!.ScrollSpeed, Is.EqualTo(1.47 * 138 / 276).Within(tolerance));
-            Assert.That(effectAt(bar_138)!.ScrollSpeed, Is.EqualTo(1).Within(tolerance));
-            Assert.That(effectAt(bar_138_resync), Is.Null);
-            Assert.That(effectAt(bar_276_again)!.ScrollSpeed, Is.EqualTo(0.5).Within(tolerance));
-
-            foreach (double time in times)
-                Assert.That(visibleAt(time, 138), Is.EqualTo(visibleBefore[time]).Within(tolerance), $"visible speed at {time}");
-        }
-
-        [Test]
-        public void TestRebaseTo80Clamps()
-        {
-            info.Add(20000, new EffectControlPoint { ScrollSpeed = 0.02 });
-            addBar(150000, 7);
-
-            var plan = ScrollSpeedKeeper.PlanRebase(beatmap, 276, 80);
-            ScrollSpeedKeeper.Apply(beatmap, plan);
-
-            Assert.That(0.02 * 80 / 276, Is.LessThan(VisibleScrollSpeed.MinScrollSpeed));
-            Assert.That(effectAt(20000)!.ScrollSpeed, Is.EqualTo(VisibleScrollSpeed.MinScrollSpeed));
-            Assert.That(80.0 / 7, Is.GreaterThan(VisibleScrollSpeed.MaxScrollSpeed));
-            Assert.That(effectAt(150000)!.ScrollSpeed, Is.EqualTo(VisibleScrollSpeed.MaxScrollSpeed));
-            Assert.That(plan.ClampedTimes, Is.EqualTo(new double[] { 20000, 150000 }));
-        }
-
-        [Test]
-        public void TestTimingFirstNotesLater()
-        {
-            beatmap = createBeatmap();
-            addBar(0, 80);
-
-            edit(() => addBar(30000, 276));
-
-            Assert.That(reference.GetReference(beatmap), Is.EqualTo(80).Within(tolerance), "no notes yet");
-            Assert.That(effectAt(30000)!.ScrollSpeed, Is.EqualTo(80.0 / 276).Within(tolerance));
-
-            var plan = edit(() =>
+            edit(() =>
             {
-                addNote(1000);
-                addNote(120000);
+                setBpm(bar_138, 140);
+                greenLine(bar_138)!.ScrollSpeed = 0.9;
+            });
+            Assert.That(greenLine(bar_138)!.ScrollSpeed, Is.EqualTo(0.9), "typed with a BPM change in one edit");
+
+            edit(() => setBpm(bar_138, 150));
+            Assert.That(greenLine(bar_138)!.ScrollSpeed, Is.EqualTo(0.9), "kept on its own BPM change");
+        }
+
+        [Test]
+        public void TestClones()
+        {
+            edit(() => cloneGroup(bar_188, 60000));
+            edit(() => setBpm(60000, 190));
+            Assert.That(greenLine(60000)!.ScrollSpeed, Is.EqualTo(1.47), "a clone of a manual bar is manual");
+
+            edit(() => cloneGroup(bar_138, 75000));
+            edit(() => setBpm(75000, 140));
+            Assert.That(greenLine(75000)!.ScrollSpeed, Is.EqualTo(276.0 / 140).Within(tolerance), "a clone of an automatic bar is automatic");
+        }
+
+        [Test]
+        public void TestNewBareBars()
+        {
+            Assert.That(edit(() => addBar(10000, 276)), Is.Null);
+            Assert.That(greenLine(10000), Is.Null, "at the base BPM: carries 1.0, needs no green line");
+
+            edit(() => greenLine(bar_138)!.ScrollSpeed = 1.0);
+            edit(() => addBar(75000, 138));
+            Assert.That(greenLine(75000)!.ScrollSpeed, Is.EqualTo(2.0).Within(tolerance), "ends the slow-down");
+        }
+
+        [Test]
+        public void TestDeletingBar()
+        {
+            edit(() => info.RemoveGroup(info.GroupAt(bar_138)));
+
+            Assert.That(info.EffectPointAt(bar_138).ScrollSpeed, Is.EqualTo(1.47), "the part scrolls at the previous bar's speed");
+            Assert.That(greenLine(bar_138_resync)!.ScrollSpeed, Is.EqualTo(2.0), "the next bar keeps 1.0x");
+        }
+
+        [Test]
+        public void TestTogglingTiming()
+        {
+            edit(() => info.GroupAt(bar_138).Remove(info.GroupAt(bar_138).ControlPoints.OfType<TimingControlPoint>().Single()));
+            Assert.That(greenLine(bar_138)!.ScrollSpeed, Is.EqualTo(2.0), "unticked: a lone green line, kept");
+
+            edit(() => info.GroupAt(lone).Add(new TimingControlPoint { BeatLength = 60000 / 188.0 }));
+            Assert.That(greenLine(lone)!.ScrollSpeed, Is.EqualTo(0.7), "ticked: decided by its value, manual");
+        }
+
+        [Test]
+        public void TestBaseChangeFromTiming()
+        {
+            // 138 now lasts longest.
+            Assert.That(edit(() => setBpm(bar_276_again, 138))!.BaseChanged, Is.True);
+            Assert.That(baseBpm, Is.EqualTo(138).Within(tolerance));
+
+            Assert.That(greenLine(bar_276)!.ScrollSpeed, Is.EqualTo(0.5).Within(tolerance), "automatic");
+            Assert.That(greenLine(bar_138)!.ScrollSpeed, Is.EqualTo(1.0).Within(tolerance), "automatic");
+            Assert.That(greenLine(bar_276_again)!.ScrollSpeed, Is.EqualTo(1.0).Within(tolerance), "automatic, retimed");
+            Assert.That(greenLine(bar_188)!.ScrollSpeed, Is.EqualTo(1.47 * 138 / 276).Within(tolerance), "manual, rescaled");
+            Assert.That(greenLine(lone)!.ScrollSpeed, Is.EqualTo(0.7 * 138 / 276).Within(tolerance), "lone, rescaled");
+            assertOneUndoStepBackToStart();
+        }
+
+        [Test]
+        public void TestBaseChangeFromNote()
+        {
+            // timing first, notes later: without notes the 80 BPM intro is the base.
+            start(_ =>
+            {
+                addBar(0, 80);
+                addBar(30000, 276, 80.0 / 276);
+                addLone(40000, 0.5 * 80 / 276);
+            });
+            Assert.That(baseBpm, Is.EqualTo(80).Within(tolerance));
+
+            beatmap.Add(note(100000));
+
+            Assert.That(baseBpm, Is.EqualTo(276).Within(tolerance));
+            Assert.That(greenLine(0)!.ScrollSpeed, Is.EqualTo(276.0 / 80).Within(tolerance));
+            Assert.That(greenLine(30000)!.ScrollSpeed, Is.EqualTo(1.0).Within(tolerance));
+            Assert.That(greenLine(40000)!.ScrollSpeed, Is.EqualTo(0.5).Within(tolerance));
+            assertOneUndoStepBackToStart();
+            Assert.That(beatmap.HitObjects, Is.Empty, "one undo step with the note");
+        }
+
+        [Test]
+        public void TestNoteThatKeepsTheBaseChangesNothing()
+        {
+            beatmap.Add(note(5000));
+            Assert.That(kept, Is.Empty);
+        }
+
+        [Test]
+        public void TestClamping()
+        {
+            Assert.That(edit(() => addBar(150000, 20))!.ClampedTimes, Is.EqualTo(new[] { 150000.0 }));
+            Assert.That(greenLine(150000)!.ScrollSpeed, Is.EqualTo(10));
+
+            Assert.That(edit(() => setBpm(bar_138, 140))!.ClampedTimes, Is.Empty, "a clamped automatic bar stays automatic");
+            Assert.That(greenLine(150000)!.ScrollSpeed, Is.EqualTo(10));
+        }
+
+        [Test]
+        public void TestToleranceOnlyAbsorbsRounding()
+        {
+            Assert.That(ScrollSpeedKeeper.IsAutomatic(2.0, 138, 276.0005), Is.True);
+            Assert.That(ScrollSpeedKeeper.IsAutomatic(1.47, 188, 276), Is.False);
+        }
+
+        // 0.8: the re-sync bar's green line is in the file, so it's made explicit after loading and stays manual.
+        // 1.0: the file can't store a green line equal to the speed before it, so the re-sync bar is automatic.
+        [TestCase(0.8, 0.8)]
+        [TestCase(1.0, 2.0)]
+        public void TestSlowDownAfterReload(double slowDown, double resyncAfterReload)
+        {
+            edit(() =>
+            {
+                greenLine(bar_138)!.ScrollSpeed = slowDown;
+                info.GroupAt(bar_138_resync).Add(new EffectControlPoint { ScrollSpeed = slowDown });
             });
 
-            Assert.That(plan.ReferenceChanged, Is.True);
-            Assert.That(reference.GetReference(beatmap), Is.EqualTo(276).Within(tolerance));
-            Assert.That(effectAt(0)!.ScrollSpeed, Is.EqualTo(276.0 / 80).Within(tolerance));
-            Assert.That(effectAt(30000)!.ScrollSpeed, Is.EqualTo(1).Within(tolerance));
+            var loaded = saveAndLoad(beatmap);
+            start(b =>
+            {
+                b.ControlPointInfo = loaded.ControlPointInfo;
+                b.HitObjects.AddRange(loaded.HitObjects.Select(h => note(h.StartTime)));
+            }, enabled: false);
+
+            string encoded = encode(beatmap);
+            keeper.Enabled.Value = true;
+            Assert.That(encode(beatmap), Is.EqualTo(encoded), "making green lines explicit doesn't change the file");
+
+            edit(() => setBpm(bar_188, 190));
+            Assert.That(greenLine(bar_138)!.ScrollSpeed, Is.EqualTo(slowDown), "has a green line in the file: manual");
+            Assert.That(greenLine(bar_138_resync)!.ScrollSpeed, Is.EqualTo(resyncAfterReload));
         }
 
         [Test]
-        public void TestResyncBarKeepsSlowDownOnRebase()
+        public void TestUndoAndRedoNeverRecalculate()
         {
-            edit(() => effectAt(bar_188)!.ScrollSpeed = scrollSpeedFor(0.5, 188));
-            // A re-sync bar of the slow-down, as loaded from a map: its green line equals the previous one, so it has no effect point.
-            addBar(55000, 188);
+            edit(() => setBpm(bar_138, 140));
+            string afterFirst = controlPoints();
 
-            var plan = ScrollSpeedKeeper.PlanRebase(beatmap, 276, 138);
-            ScrollSpeedKeeper.Apply(beatmap, plan);
+            edit(() => addBar(180000, 200));
+            string afterSecond = controlPoints();
+            Assert.That(greenLine(180000)!.ScrollSpeed, Is.EqualTo(276.0 / 200).Within(tolerance));
 
-            Assert.That(effectAt(55000), Is.Null);
-            Assert.That(visibleAt(55000, 138), Is.EqualTo(0.5).Within(tolerance));
+            handler.RestoreState(-1);
+            Assert.That(controlPoints(), Is.EqualTo(afterFirst));
+            handler.RestoreState(-1);
+            Assert.That(controlPoints(), Is.EqualTo(startState));
+            handler.RestoreState(1);
+            Assert.That(controlPoints(), Is.EqualTo(afterFirst));
+            handler.RestoreState(1);
+            Assert.That(controlPoints(), Is.EqualTo(afterSecond));
+            Assert.That(kept, Has.Count.EqualTo(2), "undo and redo applied nothing");
+
+            // the state follows the restored one: an edit after undo is kept against it.
+            handler.RestoreState(-1);
+            edit(() => setBpm(bar_138, 150));
+            Assert.That(greenLine(bar_138)!.ScrollSpeed, Is.EqualTo(276.0 / 150).Within(1e-6));
         }
 
         [Test]
-        public void TestNothingRelevantChanged()
+        public void TestSwitchingOffAndOn()
         {
-            var plan = edit(() => effectAt(bar_188)!.KiaiMode = true);
-            Assert.That(plan.IsEmpty, Is.True);
-            Assert.That(plan.HasRelevantChanges, Is.False);
+            keeper.Enabled.Value = false;
+            edit(() => setBpm(bar_138, 140));
+            Assert.That(greenLine(bar_138)!.ScrollSpeed, Is.EqualTo(2.0), "off: like upstream");
 
-            plan = edit(() => addNote(100000));
-            Assert.That(plan.IsEmpty, Is.True);
-            Assert.That(plan.HasRelevantChanges, Is.False);
+            keeper.SwitchOn();
+            edit(() => addBar(180000, 200));
+            Assert.That(greenLine(bar_138)!.ScrollSpeed, Is.EqualTo(2.0), "a value set while off is manual");
+            Assert.That(greenLine(180000)!.ScrollSpeed, Is.EqualTo(276.0 / 200).Within(tolerance));
         }
 
         [Test]
-        public void TestSurvivesSaveAndLoad()
+        public void TestSwitchingOnSetsBarsWithoutGreenLineInOneUndoStep()
         {
-            edit(() => effectAt(bar_188)!.ScrollSpeed = scrollSpeedFor(0.5, 188));
-            edit(() => cloneGroup(bar_188, 55000));
-            edit(() => addBar(150000, 300));
+            start(b =>
+            {
+                addBar(bar_276, 276);
+                addBar(bar_188, 188);
+                addBar(bar_138, 138, 0.8);
+                addBar(bar_276_again, 276);
+                b.HitObjects.Add(note(last_note));
+            }, enabled: false);
 
-            double[] times = { bar_276, bar_188, 50000, 55000, 60000, bar_138, bar_138_resync, bar_276_again, 150000, 160000 };
-            var visibleBefore = times.ToDictionary(t => t, visibleAt);
+            keeper.SwitchOn();
+
+            Assert.That(greenLine(bar_188)!.ScrollSpeed, Is.EqualTo(276.0 / 188).Within(tolerance), "no green line: automatic");
+            Assert.That(greenLine(bar_138)!.ScrollSpeed, Is.EqualTo(0.8), "manual: untouched");
+            Assert.That(greenLine(bar_276_again)!.ScrollSpeed, Is.EqualTo(0.8), "carries 0.8: saving writes a green line there, so it's kept");
+
+            handler.RestoreState(-1);
+            Assert.That(handler.CanUndo.Value, Is.False, "one undo step");
+            Assert.That(greenLine(bar_188), Is.Null, "undo restores the speeds");
+        }
+
+        [Test]
+        public void TestKeptMapSurvivesSaveAndLoad()
+        {
+            edit(() => setBpm(bar_138, 140));
+            edit(() => addBar(120000, 200));
 
             var loaded = saveAndLoad(beatmap);
+            double loadedBase = ScrollSpeedKeeper.BaseBpm(loaded);
 
-            double loadedReference = VisibleScrollSpeed.BpmFromBeatLength(loaded.GetMostCommonBeatLength());
-            Assert.That(loadedReference, Is.EqualTo(reference.GetReference(beatmap)).Within(tolerance));
+            Assert.That(loadedBase, Is.EqualTo(baseBpm).Within(tolerance));
+            Assert.That(loaded.ControlPointInfo.TimingPoints.Select(t => (t.Time, t.BeatLength)), Is.EqualTo(info.TimingPoints.Select(t => (t.Time, t.BeatLength))));
 
-            foreach (double time in times)
+            for (double time = 0; time <= last_note; time += 250)
+                Assert.That(visibleAt(loaded.ControlPointInfo, time, loadedBase), Is.EqualTo(visibleAt(info, time, baseBpm)).Within(1e-6), $"at {time}");
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("{ not json")]
+        [TestCase("{ \"a\": \"b\" }")]
+        public void TestStoreMissingOrUnreadableFileIsEmpty(string? content)
+        {
+            using var storage = new TemporaryNativeStorage($"scroll-speed-keeping-{Guid.NewGuid()}");
+
+            if (content != null)
             {
-                var loadedInfo = loaded.ControlPointInfo;
-                double visible = VisibleScrollSpeed.Visible(loadedInfo.EffectPointAt(time).ScrollSpeed, loadedInfo.TimingPointAt(time).BPM, loadedReference);
-                Assert.That(visible, Is.EqualTo(visibleBefore[time]).Within(1e-6), $"visible speed at {time}");
+                using var stream = storage.CreateFileSafely(ScrollSpeedKeepingMaps.FILENAME);
+                stream.Write(Encoding.UTF8.GetBytes(content));
             }
 
-            // The re-sync bar of the slow-down lost its effect point when loading, and still keeps its speed on a rebase.
-            Assert.That(loaded.ControlPointInfo.GroupAt(55000).ControlPoints.OfType<EffectControlPoint>(), Is.Empty);
+            var maps = new ScrollSpeedKeepingMaps(storage);
+            Guid setID = Guid.NewGuid(), beatmapID = Guid.NewGuid();
 
-            var plan = ScrollSpeedKeeper.PlanRebase(loaded, 276, 138);
-            ScrollSpeedKeeper.Apply(loaded, plan);
+            Assert.That(maps.IsOn(setID, beatmapID), Is.False);
+            Assert.DoesNotThrow(() => maps.Set(setID, beatmapID, false));
 
-            Assert.That(VisibleScrollSpeed.Visible(loaded.ControlPointInfo.EffectPointAt(55000).ScrollSpeed, 188, 138), Is.EqualTo(0.5).Within(1e-6));
-        }
-
-        [TestCase(1.0, 276, 276, 1.0)]
-        [TestCase(1.47, 188, 276, 1.47 * 188 / 276)]
-        [TestCase(2.0, 138, 276, 1.0)]
-        public void TestVisible(double scrollSpeed, double bpm, double referenceBpm, double expected)
-        {
-            Assert.That(VisibleScrollSpeed.Visible(scrollSpeed, bpm, referenceBpm), Is.EqualTo(expected).Within(tolerance));
-            Assert.That(VisibleScrollSpeed.ScrollSpeedFor(expected, bpm, referenceBpm), Is.EqualTo(scrollSpeed).Within(tolerance));
+            maps.Set(setID, beatmapID, true);
+            Assert.That(new ScrollSpeedKeepingMaps(storage).IsOn(setID, beatmapID), Is.True);
         }
 
         [Test]
-        public void TestClamp()
+        public void TestStore()
         {
-            Assert.That(VisibleScrollSpeed.Clamp(13.8, out bool clamped), Is.EqualTo(10));
-            Assert.That(clamped, Is.True);
-            Assert.That(VisibleScrollSpeed.Clamp(0.001, out clamped), Is.EqualTo(0.01));
-            Assert.That(clamped, Is.True);
-            Assert.That(VisibleScrollSpeed.Clamp(1.47, out clamped), Is.EqualTo(1.47));
-            Assert.That(clamped, Is.False);
-        }
+            using var storage = new TemporaryNativeStorage($"scroll-speed-keeping-{Guid.NewGuid()}");
+            Guid setID = Guid.NewGuid(), on = Guid.NewGuid(), off = Guid.NewGuid(), otherSetID = Guid.NewGuid(), other = Guid.NewGuid();
+            var maps = new ScrollSpeedKeepingMaps(storage);
 
-        [Test]
-        public void TestSnapshotQueries()
-        {
-            var snapshot = ScrollSpeedSnapshot.Capture(beatmap, reference);
+            maps.Set(setID, on, true);
+            maps.Set(otherSetID, other, true);
+            Assert.That(new ScrollSpeedKeepingMaps(storage).IsOn(setID, on), Is.True);
+            Assert.That(maps.IsOn(setID, off), Is.False, "per difficulty");
 
-            Assert.That(snapshot.Reference, Is.EqualTo(276).Within(tolerance));
-            Assert.That(snapshot.BpmAt(-1000), Is.EqualTo(276).Within(tolerance), "before the first bar: the first bar's BPM");
-            Assert.That(snapshot.BpmAt(bar_188), Is.EqualTo(188).Within(tolerance), "a bar counts at its own time");
-            Assert.That(snapshot.ScrollSpeedAt(1000), Is.EqualTo(1));
-            Assert.That(snapshot.ScrollSpeedAt(bar_138_resync), Is.EqualTo(2.0));
-            Assert.That(snapshot.VisibleAt(bar_138), Is.EqualTo(1).Within(tolerance));
+            maps.Set(setID, off, false);
+            Assert.That(maps.IsOn(setID, on), Is.True, "switching off another difficulty of the set leaves it");
+
+            maps.Set(setID, on, false);
+            Assert.That(maps.IsOn(setID, on), Is.False);
+            Assert.That(maps.IsOn(otherSetID, other), Is.True);
+
+            maps.Set(setID, on, true);
+            maps.RemoveSets(new[] { setID });
+            Assert.That(maps.IsOn(setID, on), Is.False, "deleted set");
+            Assert.That(maps.IsOn(otherSetID, other), Is.True);
+
+            LocalBeatmapFiles.DeleteAll(storage);
+            Assert.That(storage.Exists(ScrollSpeedKeepingMaps.FILENAME), Is.False, "deleted with the other per-beatmap files");
         }
 
         /// <summary>
-        /// Captures the control points, runs <paramref name="change"/>, then plans and applies the changes that keep the speeds.
+        /// Builds a beatmap like the editor does: the change handler, then the keeper, then the first state saved.
         /// </summary>
-        private ScrollSpeedPlan edit(Action change)
+        private void start(Action<ManiaBeatmap> build, bool enabled = true)
         {
-            var snapshot = ScrollSpeedSnapshot.Capture(beatmap, reference);
-            change();
+            var playable = new ManiaBeatmap(new StageDefinition(4))
+            {
+                BeatmapInfo =
+                {
+                    Ruleset = new ManiaRuleset().RulesetInfo,
+                    Difficulty = { CircleSize = 4 },
+                },
+            };
 
-            var plan = ScrollSpeedKeeper.Plan(snapshot, beatmap, reference.GetReference(beatmap));
-            ScrollSpeedKeeper.Apply(beatmap, plan);
-            return plan;
+            info = playable.ControlPointInfo;
+            build(playable);
+
+            beatmap = new EditorBeatmap(playable);
+            info = beatmap.ControlPointInfo;
+            handler = new BeatmapEditorChangeHandlerWithCommitHook(beatmap);
+            keeper = new ScrollSpeedKeeperComponent(beatmap, handler) { Enabled = { Value = enabled } };
+            kept.Clear();
+            keeper.Kept += kept.Add;
+            handler.SaveState();
+
+            Assert.That(handler.CanUndo.Value, Is.False);
+            startState = controlPoints();
         }
 
-        private static ManiaBeatmap createBeatmap() => new ManiaBeatmap(new StageDefinition(4))
+        /// <summary>
+        /// Makes a change and saves it, like the editor's controls. Returns what the rule changed, null if nothing.
+        /// </summary>
+        private ScrollSpeedKeeper.Result? edit(Action change)
         {
-            BeatmapInfo =
-            {
-                Ruleset = new ManiaRuleset().RulesetInfo,
-                Difficulty = { CircleSize = 4 },
-            },
-            Difficulty = { CircleSize = 4 },
-        };
+            int count = kept.Count;
+            change();
+            beatmap.SaveState();
+            return kept.Count > count ? kept[^1] : null;
+        }
+
+        private void assertOneUndoStepBackToStart()
+        {
+            Assert.That(handler.CanUndo.Value, Is.True);
+            handler.RestoreState(-1);
+            Assert.That(handler.CanUndo.Value, Is.False, "one undo step");
+            Assert.That(controlPoints(), Is.EqualTo(startState), "undo restores timing and scroll speeds");
+        }
+
+        /// <summary>
+        /// Every group's points, comparable across undo (which replaces instances).
+        /// </summary>
+        private string controlPoints() => string.Join("; ", info.Groups.Select(g => $"{g.Time}: " + string.Join(", ", g.ControlPoints.OrderBy(p => p.GetType().Name).Select(p => p switch
+        {
+            TimingControlPoint t => $"timing {Math.Round(t.BeatLength, 6)}",
+            EffectControlPoint e => $"effect {Math.Round(e.ScrollSpeed, 6)} kiai {e.KiaiMode}",
+            _ => p.GetType().Name,
+        }))));
 
         private void addBar(double time, double bpm, double? scrollSpeed = null)
         {
@@ -507,13 +468,13 @@ namespace osu.Game.Tests.Editing
                 group.Add(new EffectControlPoint { ScrollSpeed = scrollSpeed.Value });
         }
 
-        private void addNote(double time) => beatmap.HitObjects.Add(new Note { StartTime = time, Column = 0 });
+        private void addLone(double time, double scrollSpeed) => info.GroupAt(time, true).Add(new EffectControlPoint { ScrollSpeed = scrollSpeed });
+
+        private static Note note(double time) => new Note { StartTime = time, Column = 0 };
 
         private void setBpm(double time, double bpm) => info.GroupAt(time).ControlPoints.OfType<TimingControlPoint>().Single().BeatLength = 60000 / bpm;
 
-        /// <summary>
-        /// Like the timing screen's "Add": a new group with copies of the group's points.
-        /// </summary>
+        // like "Add": a new group with copies of the group's points.
         private void cloneGroup(double from, double to)
         {
             var target = info.GroupAt(to, true);
@@ -521,9 +482,7 @@ namespace osu.Game.Tests.Editing
                 target.Add(point.DeepClone());
         }
 
-        /// <summary>
-        /// Like changing a group's time on the timing screen: the same point instances are re-added at the new time.
-        /// </summary>
+        // like the group time change and A/D: the same instances at another time.
         private void moveGroup(double from, double to)
         {
             var group = info.GroupAt(from);
@@ -534,24 +493,21 @@ namespace osu.Game.Tests.Editing
                 info.Add(to, point);
         }
 
-        private EffectControlPoint? effectAt(double time) => info.GroupAt(time)?.ControlPoints.OfType<EffectControlPoint>().SingleOrDefault();
+        private EffectControlPoint? greenLine(double time) => info.GroupAt(time)?.ControlPoints.OfType<EffectControlPoint>().SingleOrDefault();
 
-        private double visibleAt(double time) => visibleAt(time, reference.GetReference(beatmap));
+        private static double visibleAt(ControlPointInfo controlPoints, double time, double baseBpm)
+            => controlPoints.EffectPointAt(time).ScrollSpeed * controlPoints.TimingPointAt(time).BPM / baseBpm;
 
-        private double visibleAt(double time, double referenceBpm)
-            => VisibleScrollSpeed.Visible(info.EffectPointAt(time).ScrollSpeed, info.TimingPointAt(time).BPM, referenceBpm);
-
-        private double scrollSpeedFor(double visible, double bpm) => VisibleScrollSpeed.ScrollSpeedFor(visible, bpm, reference.GetReference(beatmap));
+        private static string encode(IBeatmap beatmap)
+        {
+            using var writer = new StringWriter();
+            new LegacyBeatmapEncoder(beatmap, null, null).Encode(writer);
+            return writer.ToString();
+        }
 
         private static IBeatmap saveAndLoad(IBeatmap beatmap)
         {
-            using var stream = new MemoryStream();
-
-            using (var writer = new StreamWriter(stream, Encoding.UTF8, 1024, true))
-                new LegacyBeatmapEncoder(beatmap, null, null).Encode(writer);
-
-            stream.Position = 0;
-
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(encode(beatmap)));
             using var reader = new LineBufferedReader(stream);
             return new LegacyBeatmapDecoder { ApplyOffsets = false }.Decode(reader);
         }
