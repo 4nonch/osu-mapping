@@ -25,4 +25,28 @@ The osu! server only accepts the upload if:
 - The set needs one artist and title for all songs, e.g. artist `Various Artists` and title `My Collection`.
 - Put every song's artist and title in tags, so searching for any of them finds the set.
 - Name each difficulty after its song (ASCII only, at most 80 characters).
-- **File → Set as main difficulty** picks the set's background.
+- Pick the set's background with **File → Set as main difficulty** (see below).
+
+## Main difficulty
+
+The set's cover comes from the main difficulty. Pick it with **File → Set as main difficulty**.
+
+### New set
+
+1. Set the main difficulty and finish all edits in the fork.
+2. **File → Export** and import the `.osz` in the official client.
+3. Submit right away. Don't save anything in the official client first, or the cover may come from another difficulty.
+
+### Published set
+
+1. Export the set from the official client and import it in the fork.
+   If the fork has an older copy of the set, delete it and restart the fork first, or the import drops the beatmap IDs.
+   (**Maintenance → Synchronize with Official osu!lazer client** also works.)
+2. Open the difficulty you want as the cover and use **File → Set as main difficulty**. It exports an `.osz`.
+3. Import the `.osz` in the official client while logged in, and submit.
+4. In the official editor, the difficulty with the old main difficulty's name now holds the cover. Rename it to the cover difficulty's name, and submit.
+5. Rename `<old name> (new)` to the old name, and submit.
+6. Bring the set back to the fork as in step 1.
+
+Do the renames in the editor, not by editing files: a renamed file loses its beatmap ID on import.
+The old main difficulty gets a new beatmap ID and link.
