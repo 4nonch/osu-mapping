@@ -108,7 +108,8 @@ To add a difficulty to a published map, see [docs/adding-a-difficulty-to-a-publi
 
 ## Set the main difficulty
 
-**File → Set as main difficulty** makes the set show this difficulty's title and background, also after exporting.
+**File → Set as main difficulty** picks the difficulty whose background becomes the set's cover, also for published sets.
+See [docs/adding-a-difficulty-to-a-published-map.md](docs/adding-a-difficulty-to-a-published-map.md#main-difficulty).
 
 ## Keep the osu!mania scroll speed on BPM changes
 
