@@ -51,7 +51,6 @@ namespace osu.Game.Tests.Visual.Editing
             AddAssert("bar at 1.0x", () => effectAt(1000)?.ScrollSpeed, () => Is.EqualTo(276 / 188.0).Within(1e-6));
             AddAssert("next bar at 1.0x", () => effectAt(2000)?.ScrollSpeed, () => Is.EqualTo(1).Within(1e-6));
 
-            waitForComposeScreen();
             AddStep("undo", () => Editor.Undo());
             AddAssert("green lines gone", () => effectAt(1000) == null && effectAt(2000) == null);
             AddAssert("still on", () => keeper.Enabled.Value);
@@ -66,7 +65,6 @@ namespace osu.Game.Tests.Visual.Editing
         {
             AddStep("a 188 BPM bar at 0.8", () => setBars(0.8));
             AddStep("switch on", () => keeper.SwitchOn());
-            waitForComposeScreen();
 
             AddStep("timing screen", () => Editor.Mode.Value = EditorScreenMode.Timing);
             AddUntilStep("wait for timing screen", () => timingScreen?.IsLoaded == true && effectCheckbox() != null);
@@ -99,7 +97,7 @@ namespace osu.Game.Tests.Visual.Editing
             });
             AddStep("seek into the 276 part", () => EditorClock.Seek(15000));
             AddStep("turn on", () => keeper.Enabled.Value = true);
-            waitForComposeScreen();
+            AddUntilStep("wait for compose screen", () => this.ChildrenOfType<Column>().Any());
             AddAssert("base is 80", () => ScrollSpeedKeeper.BaseBpm(EditorBeatmap), () => Is.EqualTo(80).Within(1e-6));
 
             placeNote();
@@ -115,12 +113,11 @@ namespace osu.Game.Tests.Visual.Editing
             AddAssert("no intro green line", () => effectAt(0), () => Is.Null);
             AddAssert("276 part as before", () => effectAt(5000)?.ScrollSpeed, () => Is.EqualTo(80.0 / 276).Within(1e-6));
 
-            waitForComposeScreen();
             AddStep("redo", () => Editor.Redo());
             AddAssert("note back", () => EditorBeatmap.HitObjects, () => Has.Count.EqualTo(1));
             AddAssert("intro rescaled again", () => effectAt(0)?.ScrollSpeed, () => Is.EqualTo(276 / 80.0).Within(1e-6));
 
-            waitForComposeScreen();
+            AddUntilStep("wait for compose screen", () => this.ChildrenOfType<Column>().Any());
             placeNote();
             AddAssert("another note placed", () => EditorBeatmap.HitObjects, () => Has.Count.EqualTo(2));
         }
@@ -136,9 +133,6 @@ namespace osu.Game.Tests.Visual.Editing
             EditorBeatmap.ControlPointInfo.Add(2000, new TimingControlPoint { BeatLength = 60000 / 276.0 });
             EditorBeatmap.SaveState();
         }
-
-        // Control point changes reload the compose screen in the background. Undo or redo during that can crash it (official code).
-        private void waitForComposeScreen() => AddUntilStep("wait for compose screen", () => this.ChildrenOfType<Column>().Any());
 
         private void placeNote()
         {
