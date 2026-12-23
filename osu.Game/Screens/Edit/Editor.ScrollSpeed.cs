@@ -7,6 +7,7 @@ using osu.Framework.Graphics.UserInterface;
 using osu.Game.Beatmaps;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Localisation;
+using osu.Game.Screens.Edit.Compose;
 using osu.Game.Screens.Edit.ScrollSpeed;
 using osu.Game.Screens.Edit.Timing;
 
@@ -22,9 +23,15 @@ namespace osu.Game.Screens.Edit
         // after the change handler is created, before the first state is saved.
         private void loadScrollSpeedKeeper()
         {
+            if (changeHandler is not BeatmapEditorChangeHandlerWithCommitHook handler)
+                return;
+
+            // for all rulesets.
+            handler.Restoring += restartUnfinishedComposeLoad;
+
             var beatmapInfo = editorBeatmap.BeatmapInfo;
 
-            if (beatmapInfo.Ruleset.ShortName != @"mania" || changeHandler is not BeatmapEditorChangeHandlerWithCommitHook handler)
+            if (beatmapInfo.Ruleset.ShortName != @"mania")
                 return;
 
             var maps = new ScrollSpeedKeepingMaps(storage);
@@ -42,6 +49,17 @@ namespace osu.Game.Screens.Edit
                 else
                     keeper.Enabled.Value = false;
             });
+        }
+
+        // the compose screen reads the notes in the background while it loads (e.g. after a timing change), and crashes if undo/redo changes them meanwhile.
+        // Reloading stops that load first; the new one reads the notes after the undo.
+        private void restartUnfinishedComposeLoad()
+        {
+            var compose = screenContainer.OfType<ComposeScreen>().SingleOrDefault();
+
+            // not just loaded in the background: until it's on screen, it misses notes being added or removed.
+            if (compose != null && compose.TimelineArea?.IsLoaded != true)
+                ReloadComposeScreen();
         }
 
         // the timing screen's sections only look at the selected group when it changes, so show a green line the rule added to it.

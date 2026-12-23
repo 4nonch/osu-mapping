@@ -16,6 +16,11 @@ namespace osu.Game.Screens.Edit
         /// </summary>
         public event Action? Committing;
 
+        /// <summary>
+        /// Raised right before undo/redo changes the beatmap.
+        /// </summary>
+        public event Action? Restoring;
+
         private bool restoring;
         private bool committing;
 
@@ -53,6 +58,7 @@ namespace osu.Game.Screens.Edit
 
             try
             {
+                Restoring?.Invoke();
                 base.ApplyStateChange(previousState, newState);
             }
             finally
