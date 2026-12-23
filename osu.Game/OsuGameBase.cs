@@ -208,6 +208,7 @@ namespace osu.Game
 
         private BeatmapDifficultyCache difficultyCache;
 
+        private LocalCachedBeatmapMetadataSource localMetadataCache;
         private IBeatmapUpdater beatmapUpdater;
         private OnlineAssetCachingStore onlineAssetStore;
 
@@ -344,6 +345,7 @@ namespace osu.Game
             base.Content.Add(difficultyCache);
 
             // TODO: OsuGame or OsuGameBase?
+            dependencies.CacheAs(localMetadataCache = new LocalCachedBeatmapMetadataSource(Storage));
             dependencies.CacheAs(beatmapUpdater = CreateBeatmapUpdater());
             dependencies.CacheAs(SpectatorClient = new OnlineSpectatorClient(endpoints));
             dependencies.CacheAs(MultiplayerClient = new OnlineMultiplayerClient(endpoints));
@@ -515,6 +517,9 @@ namespace osu.Game
             AddFont(Resources, @"Fonts/Venera/Venera-Black");
 
             Fonts.AddStore(new OsuIcon.OsuIconStore(Textures));
+
+            var numericStore = new FontStore(Host.Renderer, new TimedExpiryGlyphStore(Resources, @"Fonts/Torus/Torus-Light-Numeric"), scaleAdjust: 600);
+            Fonts.AddStore(numericStore);
         }
 
         protected override void LoadComplete()
@@ -645,7 +650,7 @@ namespace osu.Game
             }
         }
 
-        protected virtual IBeatmapUpdater CreateBeatmapUpdater() => new BeatmapUpdater(BeatmapManager, difficultyCache, API, Storage);
+        protected virtual IBeatmapUpdater CreateBeatmapUpdater() => new BeatmapUpdater(BeatmapManager, difficultyCache, API, localMetadataCache);
 
         protected override UserInputManager CreateUserInputManager() => new OsuUserInputManager();
 

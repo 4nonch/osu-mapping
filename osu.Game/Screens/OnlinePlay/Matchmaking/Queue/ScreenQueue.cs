@@ -53,6 +53,8 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.Queue
     /// </summary>
     public partial class ScreenQueue : OsuScreen
     {
+        public const int WAITING_LOOP_DELAY = 2000;
+
         public override bool? ApplyModTrackAdjustments => false;
 
         private Container mainContent = null!;
@@ -117,7 +119,7 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.Queue
 
             LinkFlowContainer experimentalText;
 
-            InternalChild = new InverseScalingDrawSizePreservingFillContainer
+            InternalChild = new ScaleRestrainingContainer
             {
                 RelativeSizeAxes = Axes.Both,
                 Children = new Drawable[]
@@ -127,12 +129,7 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.Queue
                     mainGrid = new GridContainer
                     {
                         RelativeSizeAxes = Axes.Both,
-                        Padding = new MarginPadding
-                        {
-                            Horizontal = 20,
-                            Top = 20,
-                            Bottom = ScreenFooter.HEIGHT + 20
-                        },
+                        Padding = new MarginPadding(20),
                         RowDimensions =
                         [
                             new Dimension(),
@@ -569,7 +566,7 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.Queue
                         Spacing = new Vector2(10),
                         Children = new Drawable[]
                         {
-                            new PoolSelector
+                            new Queue.PoolSelector
                             {
                                 Anchor = Anchor.TopCentre,
                                 Origin = Anchor.TopCentre,
@@ -659,7 +656,7 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.Queue
                     };
 
                     enqueueSample?.Play();
-                    startLoopPlaybackDelegate = Scheduler.AddDelayed(startWaitingLoopPlayback, 2000);
+                    startLoopPlaybackDelegate = Scheduler.AddDelayed(startWaitingLoopPlayback, WAITING_LOOP_DELAY);
                     break;
 
                 case MatchmakingScreenState.PendingAccept:
