@@ -412,9 +412,9 @@ namespace osu.Game.Screens.Edit
                                                 Items =
                                                 [
                                                     new WaveformOpacityMenuItem(config.GetBindable<float>(OsuSetting.EditorWaveformOpacity)),
-                                                    new PercentageMenuItem(EditorStrings.TimelineHitObjectSize,
+                                                    new PercentageMenuItem(MappingStrings.TimelineHitObjectSize,
                                                         config.GetBindable<float>(OsuSetting.EditorTimelineHitObjectSize), 0.5f, 0.75f, 1f),
-                                                    new PercentageMenuItem(EditorStrings.TimelineHitObjectOpacity,
+                                                    new PercentageMenuItem(MappingStrings.TimelineHitObjectOpacity,
                                                         config.GetBindable<float>(OsuSetting.EditorTimelineHitObjectOpacity), 0.25f, 0.5f, 0.75f, 1f),
                                                     new ToggleMenuItem(EditorStrings.TimelineShowTimingChanges)
                                                     {
@@ -430,7 +430,7 @@ namespace osu.Game.Screens.Edit
                                                     },
                                                 ]
                                             },
-                                            new PercentageMenuItem(EditorStrings.PlayfieldWaveformOpacity,
+                                            new PercentageMenuItem(MappingStrings.PlayfieldWaveformOpacity,
                                                 config.GetBindable<float>(OsuSetting.EditorPlayfieldWaveformOpacity), 0f, 0.25f, 0.5f, 0.75f, 1f),
                                             new OsuMenuItemSpacer(),
                                             new BackgroundDimMenuItem(editorBackgroundDim),
@@ -462,11 +462,11 @@ namespace osu.Game.Screens.Edit
                                         Items = new MenuItem[]
                                         {
                                             new EditorMenuItem(EditorStrings.SetPreviewPointToCurrent, MenuItemType.Standard, SetPreviewPointToCurrentTime),
-                                            new EditorMenuItem(GlobalActionKeyBindingStrings.EditorCloneTimingPointToCurrentTime, MenuItemType.Standard, cloneTimingPointToCurrentTime)
+                                            new EditorMenuItem(MappingStrings.EditorCloneTimingPointToCurrentTime, MenuItemType.Standard, cloneTimingPointToCurrentTime)
                                             {
                                                 Hotkey = new Hotkey(GlobalAction.EditorCloneTimingPointToCurrentTime),
                                             },
-                                            new EditorMenuItem(GlobalActionKeyBindingStrings.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine, MenuItemType.Standard,
+                                            new EditorMenuItem(MappingStrings.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine, MenuItemType.Standard,
                                                 cloneTimingPointToCurrentTimeKeepingNextBarLine)
                                             {
                                                 Hotkey = new Hotkey(GlobalAction.EditorCloneTimingPointToCurrentTimeKeepingNextBarLine),
@@ -478,7 +478,7 @@ namespace osu.Game.Screens.Edit
                                             },
                                             bookmarkController.Menu,
                                             new OsuMenuItemSpacer(),
-                                            new ToggleMenuItem(EditorStrings.AllowPlaybackSpeedInTimingMode)
+                                            new ToggleMenuItem(MappingStrings.AllowPlaybackSpeedInTimingMode)
                                             {
                                                 State = { BindTarget = editorAllowPlaybackSpeedInTimingMode },
                                             },

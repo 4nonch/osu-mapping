@@ -426,31 +426,6 @@ namespace osu.Game.Localisation
         /// </summary>
         public static LocalisableString ToggleDistanceSnap => new TranslatableString(getKey(@"toggle_distance_snap"), @"Toggle distance snap grid");
 
-        /// <summary>
-        /// "Allow playback speed adjustment in timing mode"
-        /// </summary>
-        public static LocalisableString AllowPlaybackSpeedInTimingMode => new TranslatableString(getKey(@"allow_playback_speed_in_timing_mode"), @"Allow playback speed adjustment in timing mode");
-
-        /// <summary>
-        /// "Keep scroll speed on BPM changes (this difficulty)"
-        /// </summary>
-        public static LocalisableString KeepScrollSpeedOnBpmChanges => new TranslatableString(getKey(@"keep_scroll_speed_on_bpm_changes"), @"Keep scroll speed on BPM changes (this difficulty)");
-
-        /// <summary>
-        /// "Hit object size"
-        /// </summary>
-        public static LocalisableString TimelineHitObjectSize => new TranslatableString(getKey(@"timeline_hit_object_size"), @"Hit object size");
-
-        /// <summary>
-        /// "Hit object opacity"
-        /// </summary>
-        public static LocalisableString TimelineHitObjectOpacity => new TranslatableString(getKey(@"timeline_hit_object_opacity"), @"Hit object opacity");
-
-        /// <summary>
-        /// "Playfield waveform opacity (mania)"
-        /// </summary>
-        public static LocalisableString PlayfieldWaveformOpacity => new TranslatableString(getKey(@"playfield_waveform_opacity"), @"Playfield waveform opacity (mania)");
-
         private static string getKey(string key) => $@"{prefix}:{key}";
     }
 }

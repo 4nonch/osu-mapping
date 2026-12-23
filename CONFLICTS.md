@@ -2,6 +2,8 @@
 Only these can conflict. Update this table in the same commit when you change or delete an
 official file. Check: `git diff --name-status <tag> master --diff-filter=MD`.
 Disable official code rather than deleting files.
+Never add to the end of an official list, enum or class: upstream adds there too, and both additions conflict.
+Put the fork's part in its own file instead (e.g. `GlobalActionContainer.Mapping.cs`, `MappingStrings.cs`).
 
 | File | What the fork changes |
 |---|---|
@@ -17,13 +19,11 @@ Disable official code rather than deleting files.
 | `osu.Game/osu.Game.csproj` | ONNX Runtime package for Beat This! |
 | `osu.Game/Configuration/IntroSequence.cs` | `None` intro option |
 | `osu.Game/Configuration/OsuConfigManager.cs` | Settings: mania waveform, timeline hit object size and opacity, playback speed in timing mode |
-| `osu.Game/Input/Bindings/GlobalActionContainer.cs` | New editor actions (1000+) and their default keys |
+| `osu.Game/Input/Bindings/GlobalActionContainer.cs` | New editor actions (1000+) at the top of `GlobalAction`, so `ToggleChat = 0` is explicit; two hooks add their default keys (`GlobalActionContainer.Mapping.cs`) |
 | `osu.Game/Utils/SentryLogger.cs` | Never starts Sentry (no crash reports to ppy) |
 | `osu.Game/Overlays/FirstRunSetupOverlay.cs` | One inserted call adds the first-run import from the official client (`AddOfficialImportStep`, in `FirstRunSetupOverlay_OfficialImport.cs`) |
 | `osu.Game/Overlays/Settings/Sections/MaintenanceSection.cs` | Adds the "Official osu!lazer client" subsection (sync button) |
 | `osu.Game/Overlays/Settings/Sections/General/UpdateSettings.cs` | Release stream dropdown hidden; "Check for updates" opens the update dialog |
-| `osu.Game/Localisation/EditorStrings.cs` | Strings for the new editor settings and menu entries |
-| `osu.Game/Localisation/GlobalActionKeyBindingStrings.cs` | Names of the new editor actions |
 | `osu.Game/Screens/Edit/Editor.cs` | New menu entries and handling of the new actions; creates `BeatmapEditorChangeHandlerWithCommitHook` instead of `BeatmapEditorChangeHandler`, and one line adds the scroll speed keeper (`Editor.ScrollSpeed.cs`) |
 | `osu.Game/Screens/Edit/EditorBeatmap.cs` | Helpers: add a control point group, find the active group, clone timing points |
 | `osu.Game/Screens/Edit/Components/PlaybackControl.cs` | Playback speed hotkeys; speed change in timing mode |

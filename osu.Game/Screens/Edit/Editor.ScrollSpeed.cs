@@ -58,7 +58,7 @@ namespace osu.Game.Screens.Edit
             selectedGroup.Value = group;
         }
 
-        private MenuItem createKeepScrollSpeedMenuItem() => new ToggleMenuItem(EditorStrings.KeepScrollSpeedOnBpmChanges)
+        private MenuItem createKeepScrollSpeedMenuItem() => new ToggleMenuItem(MappingStrings.KeepScrollSpeedOnBpmChanges)
         {
             State = { BindTarget = keepScrollSpeedMenuState },
             Action = { Disabled = scrollSpeedKeeper == null },
